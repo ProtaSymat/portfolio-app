@@ -9,11 +9,13 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID
 const TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_USER_ID
+const LAST_SENT_KEY = 'contact-form:last-sent'
+const THROTTLE_MS = 30_000
 
 export default function ContactForm() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [formData, setFormData] = useState({ name: '', email: '', message: '', website: '' })
-  const [status, setStatus] = useState<'idle' | 'loading' | 'sent' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'loading' | 'sent' | 'error' | 'throttled'>('idle')
   const rootRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef(0)
   const [revealed, setRevealed] = useState(false)
@@ -81,7 +83,7 @@ export default function ContactForm() {
     const field = e.target.name as Field | 'website'
     setFormData((prev) => ({ ...prev, [field]: e.target.value }))
     if (field !== 'website' && errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }))
-    if (status === 'error') setStatus('idle')
+    if (status === 'error' || status === 'throttled') setStatus('idle')
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -100,19 +102,29 @@ export default function ContactForm() {
       return
     }
 
+    // Anti-spam: one message every 30 s (only successful sends count)
+    const lastSent = Number(window.localStorage.getItem(LAST_SENT_KEY) || 0)
+    if (Date.now() - lastSent < THROTTLE_MS) {
+      setStatus('throttled')
+      return
+    }
+
     setStatus('loading')
     try {
       await emailjs.send(
         SERVICE_ID,
         TEMPLATE_ID,
         { name: formData.name.trim(), email: formData.email.trim(), message: formData.message.trim() },
-        { publicKey: PUBLIC_KEY, limitRate: { id: 'contact-form', throttle: 30_000 } }
+        { publicKey: PUBLIC_KEY }
       )
+      window.localStorage.setItem(LAST_SENT_KEY, String(Date.now()))
       setStatus('sent')
       setFormData({ name: '', email: '', message: '', website: '' })
       window.setTimeout(() => setStatus('idle'), 6000)
     } catch (error) {
-      console.error('EmailJS error:', error)
+      // EmailJS rejects with { status, text }: log the real reason (e.g. 412 "Gmail_API: Invalid grant")
+      const { status: code, text } = (error ?? {}) as { status?: number; text?: string }
+      console.error(`EmailJS error${code ? ` ${code}` : ''}: ${text ?? String(error)}`)
       setStatus('error')
     }
   }
@@ -198,7 +210,12 @@ export default function ContactForm() {
 
         {status === 'error' && (
           <p role="alert" className="field-error cf-status">
-            Oops, the message could not be sent. Please try again in a moment.
+            Oops, the message could not be sent. Please try again later.
+          </p>
+        )}
+        {status === 'throttled' && (
+          <p role="alert" className="field-error cf-status">
+            Message already sent — please wait a few seconds before sending another one.
           </p>
         )}
 
