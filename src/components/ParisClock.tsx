@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { useI18n } from '@/i18n/client'
 
 const formatter = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Europe/Paris',
@@ -10,6 +11,7 @@ const formatter = new Intl.DateTimeFormat('fr-FR', {
 })
 
 export default function ParisClock() {
+  const { dict } = useI18n()
   const [parisTime, setParisTime] = useState('--:--:--')
   const [isOpen, setIsOpen] = useState(false)
   const hour = parseInt(parisTime.split(':')[0], 10)
@@ -35,7 +37,7 @@ export default function ParisClock() {
         onFocus={() => setIsOpen(true)}
         onBlur={() => setIsOpen(false)}
         onClick={() => setIsOpen((v) => !v)}
-        aria-label={`Current time in Paris: ${parisTime}`}
+        aria-label={dict.clock.aria(parisTime)}
         aria-expanded={isOpen}
       >
         {isOpen && (
@@ -45,7 +47,7 @@ export default function ParisClock() {
             style={{ animation: 'float-circular 9s ease-in-out infinite' }}
           >
             <span className={`inline-block w-2 h-2 mr-2 rounded-full ${isLate ? 'bg-red-500' : 'bg-green-500'}`} />
-            {isLate ? 'Shall we catch up later? 🕺😴' : 'Free to chat 😎'}
+            {isLate ? dict.clock.late : dict.clock.free}
           </span>
         )}
 

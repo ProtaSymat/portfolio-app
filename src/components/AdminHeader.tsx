@@ -15,7 +15,7 @@ export default function AdminHeader() {
     <header className="fixed top-0 left-0 right-0 z-50 bg-primary py-2 border-b border-white">
       <div className="mx-2 sm:mx-5 px-2 sm:px-4 flex items-center justify-between gap-4">
         <Link href="/admin/dashboard" className="flex items-center" aria-label="Dashboard">
-          {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-white.svg" alt="" width={32} height={32} className="w-8 h-8 object-contain" />
         </Link>
         <nav className="flex gap-4 sm:gap-10 items-center text-sm sm:text-base">

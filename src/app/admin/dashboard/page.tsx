@@ -3,7 +3,7 @@ import { requireAdminPage } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { htmlToText, truncate } from '@/lib/html'
 import AdminHeader from '@/components/AdminHeader'
-import DeleteButton from '@/components/DeleteButton'
+import AdminProjectList from '@/components/AdminProjectList'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,16 +11,23 @@ export default async function AdminDashboard() {
   await requireAdminPage()
 
   const projects = await prisma.project.findMany({
-    orderBy: [{ highlight: 'desc' }, { createdAt: 'desc' }],
+    orderBy: [{ position: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
   })
+  const drafts = projects.filter((p) => !p.published).length
 
   return (
     <>
       <AdminHeader />
       <main className="min-h-screen py-24 px-4 sm:px-6 bg-primary">
         <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col sm:flex-row gap-4 justify-between sm:items-center mb-12">
-            <h1 className="text-3xl sm:text-5xl font-bold text-white">Dashboard Admin</h1>
+          <div className="flex flex-col sm:flex-row gap-4 justify-between sm:items-center mb-8">
+            <div>
+              <h1 className="text-3xl sm:text-5xl font-bold text-white">Dashboard Admin</h1>
+              <p className="text-gray-400 mt-2">
+                {projects.length} projet{projects.length > 1 ? 's' : ''}
+                {drafts > 0 && ` · ${drafts} brouillon${drafts > 1 ? 's' : ''}`}
+              </p>
+            </div>
             <Link
               href="/admin"
               className="px-6 py-3 bg-white hover:bg-gray-100 text-primary font-bold transition-colors text-center"
@@ -32,53 +39,25 @@ export default async function AdminDashboard() {
           {projects.length === 0 ? (
             <div className="text-center py-20">
               <p className="text-2xl text-gray-400 mb-8">Aucun projet pour l&apos;instant</p>
-              <Link
-                href="/admin"
-                className="px-8 py-4 bg-white hover:bg-gray-100 text-primary font-bold inline-block"
-              >
+              <Link href="/admin" className="px-8 py-4 bg-white hover:bg-gray-100 text-primary font-bold inline-block">
                 Ajouter mon premier projet
               </Link>
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-              {projects.map((project) => (
-                <div
-                  key={project.id}
-                  className="bg-primary p-6 lg:p-8 border border-white hover:border-gray-300 hover:shadow-2xl transition-all duration-300 flex flex-col"
-                >
-                  {project.highlight && (
-                    <span className="self-start px-3 py-1 bg-yellow-400 text-primary text-sm font-semibold mb-4">
-                      ⭐ Highlight
-                    </span>
-                  )}
-                  <h2 className="text-2xl font-bold text-white mb-1">{project.title}</h2>
-                  <p className="text-xs text-gray-500 mb-4">/projects/{project.slug}</p>
-                  {project.description && (
-                    <p className="text-gray-400 mb-6">{truncate(htmlToText(project.description), 180)}</p>
-                  )}
-
-                  {project.techStack.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-6">
-                      {project.techStack.map((tech) => (
-                        <span key={tech} className="px-3 py-1 bg-gray-800 text-white text-sm">
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="flex gap-3 mt-auto">
-                    <Link
-                      href={`/admin/project/${project.id}/edit`}
-                      className="flex-1 text-center py-3 px-4 border border-white hover:bg-white hover:text-primary text-white transition-colors"
-                    >
-                      Modifier
-                    </Link>
-                    <DeleteButton projectId={project.id} />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <AdminProjectList
+              key={projects.map((p) => `${p.id}:${p.updatedAt.getTime()}`).join('|')}
+              projects={projects.map((p) => ({
+                id: p.id,
+                title: p.title,
+                slug: p.slug,
+                excerpt: p.description ? truncate(htmlToText(p.description), 160) : '',
+                techStack: p.techStack,
+                highlight: p.highlight,
+                published: p.published,
+                translated: Boolean(p.titleFr || p.descriptionFr),
+                imageCount: p.images.length,
+              }))}
+            />
           )}
         </div>
       </main>

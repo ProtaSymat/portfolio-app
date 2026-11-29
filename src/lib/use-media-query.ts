@@ -1,7 +1,6 @@
 'use client'
 import { useCallback, useSyncExternalStore } from 'react'
 
-/** SSR-safe media query hook (returns `serverValue` during SSR and hydration). */
 export function useMediaQuery(query: string, serverValue = false) {
   const subscribe = useCallback(
     (onChange: () => void) => {

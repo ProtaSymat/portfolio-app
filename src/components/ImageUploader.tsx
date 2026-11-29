@@ -4,19 +4,20 @@ import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 
 const MAX_IMAGES = 20
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // Cloudinary free plan limit
+const MAX_FILE_SIZE = 10 * 1024 * 1024
 const WEB_FORMATS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'])
 
 type Signature = { cloudName: string; apiKey: string; folder: string; timestamp: number; signature: string }
 type Upload = { id: string; name: string; progress: number; error?: string }
 
+export type UploadedImage = { url: string; alt: string }
+
 type Props = {
-  images: string[]
-  onChange: (images: string[]) => void
+  images: UploadedImage[]
+  onChange: (images: UploadedImage[]) => void
   onBusyChange?: (busy: boolean) => void
 }
 
-/** Small preview URL (Cloudinary transformation) so the admin grid stays fast. */
 function previewUrl(url: string) {
   return url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/c_fill,w_400,h_300,q_auto/') : url
 }
@@ -37,7 +38,6 @@ function uploadFile(file: File, sig: Signature, onProgress: (p: number) => void)
     xhr.onload = () => {
       const data = JSON.parse(xhr.responseText || '{}')
       if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
-        // HEIC (iPhone), TIFF… are not displayable in browsers: ask Cloudinary for a JPG version
         const url: string = WEB_FORMATS.has(String(data.format).toLowerCase())
           ? data.secure_url
           : data.secure_url.replace(/\.[a-z0-9]+$/i, '.jpg')
@@ -57,7 +57,6 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [urlInput, setUrlInput] = useState('')
   const [message, setMessage] = useState('')
-  // Always work on the latest list (uploads finish asynchronously)
   const imagesRef = useRef(images)
   useEffect(() => {
     imagesRef.current = images
@@ -116,10 +115,8 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
       })
     )
 
-    // Keep the selection order
     const uploaded = results.filter((u): u is string => Boolean(u))
-    if (uploaded.length) onChange([...imagesRef.current, ...uploaded])
-    // Successful uploads disappear from the progress list, failures stay visible
+    if (uploaded.length) onChange([...imagesRef.current, ...uploaded.map((url) => ({ url, alt: '' }))])
     setUploads((prev) => prev.filter((u) => !batch.some((b) => b.id === u.id) || u.error))
     onBusyChange?.(false)
   }
@@ -133,6 +130,8 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
   }
 
   const remove = (index: number) => onChange(images.filter((_, i) => i !== index))
+  const setAlt = (index: number, alt: string) =>
+    onChange(images.map((img, i) => (i === index ? { ...img, alt } : img)))
 
   const addUrl = () => {
     const url = urlInput.trim()
@@ -141,11 +140,11 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
       setMessage('Seules les URL https://res.cloudinary.com/... sont acceptées')
       return
     }
-    if (images.includes(url)) {
+    if (images.some((i) => i.url === url)) {
       setMessage('Cette image est déjà dans la liste')
       return
     }
-    onChange([...images, url])
+    onChange([...images, { url, alt: '' }])
     setUrlInput('')
     setMessage('')
   }
@@ -154,7 +153,6 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
 
   return (
     <div className="space-y-4">
-      {/* Drop zone */}
       <div
         role="button"
         tabIndex={0}
@@ -194,7 +192,6 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
 
       {message && <p role="alert" className="text-amber-300 text-sm">{message}</p>}
 
-      {/* Upload progress */}
       {uploads.length > 0 && (
         <ul className="space-y-2" aria-live="polite">
           {uploads.map((u) => (
@@ -219,7 +216,6 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
         </ul>
       )}
 
-      {/* Current images */}
       {images.length > 0 && (
         <>
           <p className="text-xs text-slate-400">
@@ -227,14 +223,9 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
             (carte du projet, accueil, Google).
           </p>
           <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {images.map((url, index) => (
+            {images.map((img, index) => (
               <li
-                key={url}
-                draggable
-                onDragStart={(e) => {
-                  setDragIndex(index)
-                  e.dataTransfer.effectAllowed = 'move'
-                }}
+                key={img.url}
                 onDragOver={(e) => {
                   if (dragIndex === null) return
                   e.preventDefault()
@@ -245,13 +236,20 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
                   move(dragIndex, index)
                   setDragIndex(null)
                 }}
-                onDragEnd={() => setDragIndex(null)}
-                className={`relative group  overflow-hidden border-2 bg-black/30 cursor-grab active:cursor-grabbing ${
+                className={`relative group overflow-hidden border-2 bg-black/30 ${
                   index === 0 ? 'border-yellow-400' : 'border-white/10'
                 } ${dragIndex === index ? 'opacity-40' : ''}`}
               >
-                <div className="relative aspect-[4/3]">
-                  <Image src={previewUrl(url)} alt={`Image ${index + 1}`} fill sizes="200px" className="object-cover pointer-events-none" />
+                <div
+                  className="relative aspect-[4/3] cursor-grab active:cursor-grabbing"
+                  draggable
+                  onDragStart={(e) => {
+                    setDragIndex(index)
+                    e.dataTransfer.effectAllowed = 'move'
+                  }}
+                  onDragEnd={() => setDragIndex(null)}
+                >
+                  <Image src={previewUrl(img.url)} alt={img.alt || `Image ${index + 1}`} fill sizes="200px" className="object-cover pointer-events-none" />
                 </div>
 
                 {index === 0 && (
@@ -283,13 +281,28 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
                     ✕
                   </button>
                 </div>
+
+                <label className="block p-1.5 bg-slate-900/90 border-t border-white/10">
+                  <span className="sr-only">Texte alternatif de l&apos;image {index + 1}</span>
+                  <input
+                    type="text"
+                    value={img.alt}
+                    onChange={(e) => setAlt(index, e.target.value)}
+                    maxLength={200}
+                    placeholder="Texte alternatif (ce que montre l’image)"
+                    className="w-full bg-white/10 border border-white/10 px-2 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </label>
               </li>
             ))}
           </ul>
+          <p className="text-xs text-slate-500">
+            Le texte alternatif décrit l&apos;image pour Google Images et les lecteurs d&apos;écran (ex. « Page d&apos;accueil du site
+            sur mobile »). Laissé vide, un texte générique est utilisé.
+          </p>
         </>
       )}
 
-      {/* Fallback: paste a Cloudinary URL */}
       <details className="text-sm text-slate-400">
         <summary className="cursor-pointer select-none">Ajouter une image par URL Cloudinary</summary>
         <div className="flex gap-2 mt-2">

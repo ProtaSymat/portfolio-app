@@ -3,21 +3,18 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { useState } from 'react'
-import { categoryLabels, type ProjectCategoryKey } from '@/lib/site'
+import type { ProjectCategoryKey } from '@/lib/site'
+import { useI18n } from '@/i18n/client'
 
 type ProjectCard = {
   id: number
   title: string
   slug: string
   cover: string | null
+  coverAlt: string
   category: ProjectCategoryKey
   year: number | null
 }
-
-const categories = [
-  { value: 'all', label: 'All' },
-  ...Object.entries(categoryLabels).map(([value, label]) => ({ value, label })),
-]
 
 const filterBtnClass = (active: boolean) =>
   `px-4 py-2 text-sm font-semibold uppercase tracking-widest transition-all duration-200 border ${
@@ -27,6 +24,12 @@ const filterBtnClass = (active: boolean) =>
   }`
 
 export default function ProjectsClient({ projects }: { projects: ProjectCard[] }) {
+  const { dict, href } = useI18n()
+  const t = dict.projects
+  const categories = [
+    { value: 'all', label: t.all },
+    ...Object.entries(dict.categories).map(([value, label]) => ({ value, label })),
+  ]
   const [activeCategory, setActiveCategory] = useState('all')
   const [activeYear, setActiveYear] = useState('all')
 
@@ -43,13 +46,13 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
   return (
     <main className="min-h-screen py-30 px-6">
       <div className="max-w-6xl mx-auto">
-        <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 text-primary font-akira">MY PROJECTS</h1>
+        <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 text-primary font-akira">{t.title}</h1>
         <p className="text-center text-slate-600 mb-12 max-w-2xl mx-auto">
-          Personal, professional and academic web development projects.
+          {t.subtitle}
         </p>
 
         <div className="flex flex-col gap-4 mb-12">
-          <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2 justify-center">
+          <div role="group" aria-label={t.filterCategory} className="flex flex-wrap gap-2 justify-center">
             {categories.map((c) => (
               <button
                 key={c.value}
@@ -64,14 +67,14 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
           </div>
 
           {years.length > 0 && (
-            <div role="group" aria-label="Filter by year" className="flex flex-wrap gap-2 justify-center">
+            <div role="group" aria-label={t.filterYear} className="flex flex-wrap gap-2 justify-center">
               <button
                 type="button"
                 aria-pressed={activeYear === 'all'}
                 onClick={() => setActiveYear('all')}
                 className={filterBtnClass(activeYear === 'all')}
               >
-                All years
+                {t.allYears}
               </button>
               {years.map((year) => (
                 <button
@@ -89,23 +92,23 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
         </div>
 
         <p className="sr-only" aria-live="polite">
-          {filtered.length} project{filtered.length > 1 ? 's' : ''} shown
+          {t.shown(filtered.length)}
         </p>
 
         {filtered.length === 0 ? (
           <div className="text-center py-20">
-            <p className="text-2xl text-slate-500">No projects found</p>
+            <p className="text-2xl text-slate-500">{t.none}</p>
           </div>
         ) : (
           <ul className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
             {filtered.map((project, index) => (
               <li key={project.id}>
-                <Link href={`/projects/${project.slug}`} className="block group">
+                <Link href={href(`/projects/${project.slug}`)} className="block group" data-cursor="view">
                   <div className="relative overflow-hidden h-64 border border-primary bg-secondary">
                     {project.cover ? (
                       <Image
                         src={project.cover}
-                        alt={`${project.title} — ${categoryLabels[project.category]} project preview`}
+                        alt={project.coverAlt}
                         fill
                         sizes="(min-width: 1024px) 352px, (min-width: 768px) 50vw, 100vw"
                         loading={index < 3 ? 'eager' : 'lazy'}
@@ -120,7 +123,7 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
 
                   <div className="max-h-0 group-hover:max-h-20 group-focus-visible:max-h-20 [@media(hover:none)]:max-h-20 overflow-hidden transition-all duration-300 ease-in-out">
                     <div className="bg-accent py-3 px-5">
-                      <span className="text-white font-black uppercase tracking-widest text-sm">Discover</span>
+                      <span className="text-white font-black uppercase tracking-widest text-sm">{t.discover}</span>
                     </div>
                   </div>
 
@@ -128,7 +131,7 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
                     <h2 className="text-xl font-bold text-white mb-1">{project.title}</h2>
                     <div className="flex items-center gap-2">
                       <span className="text-xs uppercase tracking-widest text-slate-400 font-semibold">
-                        {categoryLabels[project.category]}
+                        {dict.categories[project.category]}
                       </span>
                       {project.year && <span className="text-xs text-slate-500">· {project.year}</span>}
                     </div>

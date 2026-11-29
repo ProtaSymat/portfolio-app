@@ -42,3 +42,10 @@ next-env.d.ts
 
 /src/generated/prisma
 .env*.local
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+!.env.example

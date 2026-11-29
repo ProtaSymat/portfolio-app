@@ -3,11 +3,17 @@ import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { learningSkills, skills } from '@/lib/site'
 import { useMediaQuery } from '@/lib/use-media-query'
+import { useI18n } from '@/i18n/client'
 
-// Three.js (~600 KB) is only downloaded on md+ screens, when the section gets close to the viewport
+export type SkillHoverDetail = { skill: string | null; learning: boolean; x: number; y: number }
+function emitSkillHover(detail: SkillHoverDetail) {
+  window.dispatchEvent(new CustomEvent<SkillHoverDetail>('skill-hover', { detail }))
+}
+
 const SkillsHead = dynamic(() => import('./SkillsHead'), { ssr: false })
 
 export default function Skills() {
+  const { dict } = useI18n()
   const sectionRef = useRef<HTMLElement>(null)
   const isMd = useMediaQuery('(min-width: 768px)')
   const [isNear, setIsNear] = useState(false)
@@ -40,7 +46,7 @@ export default function Skills() {
         className="relative w-full bg-primary lg:-mt-2 px-6 py-20 lg:py-10"
       >
         <h2 id="skills-title" className="sr-only">
-          Skills and technologies
+          {dict.skills.title}
         </h2>
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center md:gap-12">
           <div className="hidden md:flex w-full md:w-1/2 justify-center items-center h-[600px]">
@@ -50,19 +56,26 @@ export default function Skills() {
           <div className="w-full md:w-1/2 flex flex-col gap-10">
             {Object.entries(skills).map(([category, items]) => (
               <div key={category}>
-                <h3 className="text-secondary font-akira text-xl mb-4 italic">{category}</h3>
+                <h3 className="text-secondary font-akira text-xl mb-4 italic">{dict.skills.categories[category] ?? category}</h3>
                 <ul className="flex flex-wrap gap-2">
                   {items.map((skill) => (
                     <li
                       key={skill}
-                      title={learningSkills.has(skill) ? 'Currently learning' : undefined}
+                      title={learningSkills.has(skill) ? dict.skills.learning : undefined}
+                      data-cursor="skill"
+                      data-cursor-label={skill}
+                      onMouseEnter={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect()
+                        emitSkillHover({ skill, learning: learningSkills.has(skill), x: r.left + r.width / 2, y: r.top + r.height / 2 })
+                      }}
+                      onMouseLeave={() => emitSkillHover({ skill: null, learning: false, x: 0, y: 0 })}
                       className="px-3 py-1 border border-secondary text-secondary text-xs font-semibold uppercase tracking-widest hover:bg-secondary hover:text-primary transition-colors duration-200 cursor-default"
                     >
                       {skill}
                       {learningSkills.has(skill) && (
                         <>
                           <span aria-hidden="true">*</span>
-                          <span className="sr-only"> (currently learning)</span>
+                          <span className="sr-only"> ({dict.skills.learning})</span>
                         </>
                       )}
                     </li>
@@ -70,7 +83,7 @@ export default function Skills() {
                 </ul>
               </div>
             ))}
-            <p className="text-secondary/60 text-xs font-neue">* currently learning</p>
+            <p className="text-secondary/60 text-xs font-neue">* {dict.skills.learning}</p>
           </div>
         </div>
       </section>

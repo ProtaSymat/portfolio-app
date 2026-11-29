@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { unauthorized, verifyAdmin } from '@/lib/auth'
 import { CLOUDINARY_FOLDER, getCloudinaryConfig, signUploadParams } from '@/lib/cloudinary'
 
-// Returns a short-lived signature so the admin page can upload straight to Cloudinary.
-// The API secret never leaves the server.
 export async function POST(request: NextRequest) {
   if (!verifyAdmin(request)) return unauthorized()
 

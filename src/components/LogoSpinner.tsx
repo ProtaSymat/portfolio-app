@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
+import { useI18n } from '@/i18n/client'
 
 const MAX_PROGRESS = 2000
 const UNLOCK_ROTATION = 720
@@ -17,7 +18,6 @@ const KEY_STEPS: Record<string, number> = {
 
 const noopSubscribe = () => () => {}
 
-/** Skip the "spin to enter" gate for deep links, restored scroll positions and reduced motion. */
 function shouldSkipGate() {
   return (
     window.location.hash !== '' ||
@@ -28,6 +28,7 @@ function shouldSkipGate() {
 }
 
 export default function LogoSpinner({ onUnlock }: { onUnlock?: () => void }) {
+  const { dict } = useI18n()
   const skipGate = useSyncExternalStore(noopSubscribe, shouldSkipGate, () => false)
   const [gateDone, setGateDone] = useState(false)
   const unlocked = skipGate || gateDone
@@ -37,7 +38,6 @@ export default function LogoSpinner({ onUnlock }: { onUnlock?: () => void }) {
     if (unlocked) onUnlock?.()
   }, [unlocked, onUnlock])
 
-  // Gate: lock the page and turn wheel / touch / keyboard input into logo rotation
   useEffect(() => {
     if (unlocked) return
     const root = document.documentElement
@@ -97,7 +97,6 @@ export default function LogoSpinner({ onUnlock }: { onUnlock?: () => void }) {
     }
   }, [unlocked])
 
-  // Once unlocked: the logo keeps turning with the page scroll (works with any input)
   useEffect(() => {
     const logo = logoRef.current
     if (!unlocked || !logo) return
@@ -130,7 +129,7 @@ export default function LogoSpinner({ onUnlock }: { onUnlock?: () => void }) {
       >
         <Image
           src="/logo.svg"
-          alt="Mathys Girault logo"
+          alt={dict.home.logoAlt}
           width={200}
           height={200}
           loading="eager"

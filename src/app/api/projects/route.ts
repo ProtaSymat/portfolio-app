@@ -20,7 +20,10 @@ export async function POST(request: NextRequest) {
   if (!parsed.ok) return NextResponse.json({ success: false, error: parsed.error }, { status: 400 })
 
   try {
-    const project = await prisma.project.create({ data: parsed.data })
+    const first = await prisma.project.aggregate({ _min: { position: true } })
+    const project = await prisma.project.create({
+      data: { ...parsed.data, position: (first._min.position ?? 1) - 1 },
+    })
     revalidatePublicPages()
     return NextResponse.json({ success: true, project }, { status: 201 })
   } catch (error) {

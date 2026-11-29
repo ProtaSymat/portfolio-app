@@ -1,18 +1,14 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import emailjs from '@emailjs/browser'
+import { useI18n } from '@/i18n/client'
 
 type Field = 'name' | 'email' | 'message'
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID
-const TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID
-const PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_USER_ID
-const LAST_SENT_KEY = 'contact-form:last-sent'
-const THROTTLE_MS = 30_000
-
 export default function ContactForm() {
+  const { dict, locale } = useI18n()
+  const t = dict.contact
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [formData, setFormData] = useState({ name: '', email: '', message: '', website: '' })
   const [status, setStatus] = useState<'idle' | 'loading' | 'sent' | 'error' | 'throttled'>('idle')
@@ -20,7 +16,6 @@ export default function ContactForm() {
   const frameRef = useRef(0)
   const [revealed, setRevealed] = useState(false)
 
-  // Desktop "creative" layout: pieces drop in when the section enters the viewport
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
@@ -37,7 +32,6 @@ export default function ContactForm() {
     return () => observer.disconnect()
   }, [status])
 
-  // Mouse parallax: only updates two CSS variables (no React re-render)
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const root = rootRef.current
     if (!root || frameRef.current) return
@@ -54,7 +48,6 @@ export default function ContactForm() {
     rootRef.current?.style.setProperty('--my', '0')
   }
 
-  // Magnetic SEND button
   const handleMagnet = (e: React.MouseEvent<HTMLButtonElement>) => {
     const btn = e.currentTarget
     const rect = btn.getBoundingClientRect()
@@ -70,11 +63,11 @@ export default function ContactForm() {
     const newErrors: Partial<Record<Field, string>> = {}
     const name = formData.name.trim()
     const message = formData.message.trim()
-    if (name.length < 2) newErrors.name = 'At least 2 characters'
-    else if (name.length > 50) newErrors.name = '50 characters max'
-    if (!EMAIL_REGEX.test(formData.email.trim())) newErrors.email = 'Invalid email address'
-    if (message.length < 10) newErrors.message = 'At least 10 characters'
-    else if (message.length > 2000) newErrors.message = '2000 characters max'
+    if (name.length < 2) newErrors.name = t.errors.nameShort
+    else if (name.length > 50) newErrors.name = t.errors.nameLong
+    if (!EMAIL_REGEX.test(formData.email.trim())) newErrors.email = t.errors.email
+    if (message.length < 10) newErrors.message = t.errors.messageShort
+    else if (message.length > 2000) newErrors.message = t.errors.messageLong
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
@@ -90,41 +83,33 @@ export default function ContactForm() {
     e.preventDefault()
     if (status === 'loading' || !validateForm()) return
 
-    // Honeypot: bots fill the hidden "website" field, humans never see it
     if (formData.website) {
       setStatus('sent')
       return
     }
 
-    if (!SERVICE_ID || !TEMPLATE_ID || !PUBLIC_KEY) {
-      console.error('EmailJS environment variables are missing')
-      setStatus('error')
-      return
-    }
-
-    // Anti-spam: one message every 30 s (only successful sends count)
-    const lastSent = Number(window.localStorage.getItem(LAST_SENT_KEY) || 0)
-    if (Date.now() - lastSent < THROTTLE_MS) {
-      setStatus('throttled')
-      return
-    }
-
     setStatus('loading')
     try {
-      await emailjs.send(
-        SERVICE_ID,
-        TEMPLATE_ID,
-        { name: formData.name.trim(), email: formData.email.trim(), message: formData.message.trim() },
-        { publicKey: PUBLIC_KEY }
-      )
-      window.localStorage.setItem(LAST_SENT_KEY, String(Date.now()))
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, locale }),
+      })
+      if (res.status === 429) {
+        setStatus('throttled')
+        return
+      }
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        console.error('Contact form error:', res.status, data?.error)
+        setStatus('error')
+        return
+      }
       setStatus('sent')
       setFormData({ name: '', email: '', message: '', website: '' })
       window.setTimeout(() => setStatus('idle'), 6000)
     } catch (error) {
-      // EmailJS rejects with { status, text }: log the real reason (e.g. 412 "Gmail_API: Invalid grant")
-      const { status: code, text } = (error ?? {}) as { status?: number; text?: string }
-      console.error(`EmailJS error${code ? ` ${code}` : ''}: ${text ?? String(error)}`)
+      console.error('Contact form network error:', error)
       setStatus('error')
     }
   }
@@ -133,8 +118,8 @@ export default function ContactForm() {
     return (
       <div role="status" className="relative w-full max-w-3xl mx-auto px-6 py-16 bg-secondary overflow-hidden">
         <div className="text-center py-10">
-          <h2 className="contact-title">SENT ✓</h2>
-          <p className="font-neue text-base mt-3 text-primary/70">I&apos;ll get back to you very soon!</p>
+          <h2 className="contact-title">{t.sent}</h2>
+          <p className="font-neue text-base mt-3 text-primary/70">{t.sentText}</p>
         </div>
       </div>
     )
@@ -161,9 +146,9 @@ export default function ContactForm() {
       <form onSubmit={handleSubmit} noValidate className="cf-form relative z-[5] flex flex-col px-0 sm:px-5">
         <div className="cf-piece cf-name w-full sm:w-60" style={{ '--i': 1 } as React.CSSProperties}>
           <div className="cf-tilt field-wrap w-full sm:w-50">
-            <label htmlFor="name" className="sr-only">Name</label>
+            <label htmlFor="name" className="sr-only">{t.name}</label>
             <input id="name" type="text" name="name" value={formData.name} onChange={handleChange}
-              placeholder="Name :" autoComplete="name" maxLength={50} {...errorProps('name')}
+              placeholder={t.namePlaceholder} autoComplete="name" maxLength={50} {...errorProps('name')}
               className={`field-input${errors.name ? ' border-red-600' : ''}`} />
             {errors.name && <span id="name-error" className="field-error">{errors.name}</span>}
           </div>
@@ -171,15 +156,14 @@ export default function ContactForm() {
 
         <div className="cf-piece cf-email w-full sm:w-80 mt-5" style={{ '--i': 2 } as React.CSSProperties}>
           <div className="cf-tilt field-wrap w-full sm:w-3/4">
-            <label htmlFor="email" className="sr-only">Email</label>
+            <label htmlFor="email" className="sr-only">{t.email}</label>
             <input id="email" type="email" name="email" value={formData.email} onChange={handleChange}
-              placeholder="Email :" autoComplete="email" inputMode="email" {...errorProps('email')}
+              placeholder={t.emailPlaceholder} autoComplete="email" inputMode="email" {...errorProps('email')}
               className={`field-input${errors.email ? ' border-red-600' : ''}`} />
             {errors.email && <span id="email-error" className="field-error">{errors.email}</span>}
           </div>
         </div>
 
-        {/* Decorative logos (desktop only) — they spin as you type */}
         <div aria-hidden="true" className="cf-piece cf-logo cf-logo--1 hidden lg:block" style={{ '--i': 3 } as React.CSSProperties}>
           <div className="cf-tilt">
             <Image src="/logo.svg" alt="" width={125} height={125} />
@@ -191,7 +175,6 @@ export default function ContactForm() {
           </div>
         </div>
 
-        {/* Honeypot (hidden from humans and screen readers) */}
         <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
           <label htmlFor="website">Website</label>
           <input id="website" type="text" name="website" tabIndex={-1} autoComplete="off"
@@ -200,9 +183,9 @@ export default function ContactForm() {
 
         <div className="cf-piece cf-message relative w-full mt-5" style={{ '--i': 5 } as React.CSSProperties}>
           <div className="cf-tilt">
-            <label htmlFor="message" className="sr-only">Message</label>
+            <label htmlFor="message" className="sr-only">{t.message}</label>
             <textarea id="message" name="message" value={formData.message} onChange={handleChange}
-              placeholder="Message :" rows={6} maxLength={2000} {...errorProps('message')}
+              placeholder={t.messagePlaceholder} rows={6} maxLength={2000} {...errorProps('message')}
               className={`field-input resize-none min-h-[150px]${errors.message ? ' border-red-600' : ''}`} />
             {errors.message && <span id="message-error" className="field-error">{errors.message}</span>}
           </div>
@@ -210,12 +193,12 @@ export default function ContactForm() {
 
         {status === 'error' && (
           <p role="alert" className="field-error cf-status">
-            Oops, the message could not be sent. Please try again later.
+            {t.failed}
           </p>
         )}
         {status === 'throttled' && (
           <p role="alert" className="field-error cf-status">
-            Message already sent — please wait a few seconds before sending another one.
+            {t.throttled}
           </p>
         )}
 
@@ -230,11 +213,11 @@ export default function ContactForm() {
             {status === 'loading' ? (
               <>
                 <span aria-hidden="true" className="inline-block w-4 h-4 border-2 border-secondary/30 border-t-secondary rounded-full animate-spin" />
-                SENDING…
+                {t.sending}
               </>
             ) : (
               <>
-                SEND
+                {t.send}
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="cf-arrow w-5 h-5 -rotate-45" fill="currentColor">
                   <path d="M2 10.2h13.1L9.6 4.7l2.5-2.5L22 12l-9.9 9.8-2.5-2.5 5.5-5.5H2z" />
                 </svg>

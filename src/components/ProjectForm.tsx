@@ -2,14 +2,21 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
-import type { Project } from '@prisma/client'
+import type { Project } from '@/generated/prisma/client'
 import AdminHeader from './AdminHeader'
-import ImageUploader from './ImageUploader'
+import ImageUploader, { type UploadedImage } from './ImageUploader'
+
+const RichTextEditor = dynamic(() => import('./RichTextEditor'), {
+  ssr: false,
+  loading: () => <div className="min-h-[224px] border border-white/20 bg-white/10" />,
+})
 
 const inputClass =
-  'w-full p-3 sm:p-4 bg-white/10 border border-white/20  text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500'
+  'w-full p-3 sm:p-4 bg-white/10 border border-white/20 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500'
 const labelClass = 'block text-sm font-medium text-slate-300 mb-2'
+const hintClass = 'text-xs text-slate-500 mt-1'
 
 function slugify(value: string) {
   return value
@@ -21,6 +28,15 @@ function slugify(value: string) {
     .slice(0, 100)
 }
 
+function initialImages(project?: Project): UploadedImage[] {
+  if (!project) return []
+  const urls =
+    project.thumbnail && !project.images.includes(project.thumbnail)
+      ? [project.thumbnail, ...project.images]
+      : project.images
+  return urls.map((url) => ({ url, alt: project.imageAlts[project.images.indexOf(url)] ?? '' }))
+}
+
 export default function ProjectForm({ project }: { project?: Project }) {
   const router = useRouter()
   const isEdit = Boolean(project)
@@ -28,19 +44,21 @@ export default function ProjectForm({ project }: { project?: Project }) {
   const [isSaving, setIsSaving] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [error, setError] = useState('')
+  const [showFr, setShowFr] = useState(Boolean(project?.titleFr || project?.descriptionFr))
   const [formData, setFormData] = useState({
     title: project?.title ?? '',
+    titleFr: project?.titleFr ?? '',
     slug: project?.slug ?? '',
     description: project?.description ?? '',
+    descriptionFr: project?.descriptionFr ?? '',
     techStack: project?.techStack.join(', ') ?? '',
-    images: project?.thumbnail && !project.images.includes(project.thumbnail)
-      ? [project.thumbnail, ...project.images]
-      : (project?.images ?? []),
+    images: initialImages(project),
     githubUrl: project?.githubUrl ?? '',
     liveUrl: project?.liveUrl ?? '',
     category: project?.category ?? 'personal',
     year: project?.year?.toString() ?? '',
     highlight: project?.highlight ?? false,
+    published: project?.published ?? true,
   })
 
   const update = <K extends keyof typeof formData>(key: K, value: (typeof formData)[K]) =>
@@ -63,7 +81,9 @@ export default function ProjectForm({ project }: { project?: Project }) {
         body: JSON.stringify({
           ...formData,
           techStack: formData.techStack.split(',').map((t) => t.trim()).filter(Boolean),
-          thumbnail: null, // the cover is now simply the first image
+          images: formData.images.map((i) => i.url),
+          imageAlts: formData.images.map((i) => i.alt),
+          thumbnail: null, // the cover is simply the first image
         }),
       })
       const data = await res.json().catch(() => null)
@@ -88,25 +108,50 @@ export default function ProjectForm({ project }: { project?: Project }) {
     <>
       <AdminHeader />
       <main className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 px-4 sm:px-8 pb-12 pt-24">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-3xl mx-auto">
           <h1 className="text-3xl sm:text-4xl font-bold text-white mb-10 text-center">
             {isEdit ? 'Modifier le projet' : 'Ajouter un projet'}
           </h1>
 
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-6 bg-white/10 backdrop-blur-xl p-5 sm:p-8 border border-white/20"
-          >
+          <form onSubmit={handleSubmit} className="space-y-8 bg-white/10 backdrop-blur-xl p-5 sm:p-8 border border-white/20">
             {error && (
               <p role="alert" className="bg-red-600/20 border border-red-500 text-red-200 p-4">
                 {error}
               </p>
             )}
 
+            <fieldset className="flex flex-wrap items-center gap-3">
+              <legend className={labelClass}>Statut</legend>
+              {[
+                { value: true, label: '● Publié', hint: 'visible sur le site' },
+                { value: false, label: '○ Brouillon', hint: 'invisible, seulement dans l’admin' },
+              ].map((option) => (
+                <label
+                  key={String(option.value)}
+                  className={`cursor-pointer border px-4 py-2 text-sm transition-colors ${
+                    formData.published === option.value
+                      ? option.value
+                        ? 'border-green-400 bg-green-500/20 text-green-200'
+                        : 'border-amber-400 bg-amber-500/20 text-amber-200'
+                      : 'border-white/20 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="published"
+                    className="sr-only"
+                    checked={formData.published === option.value}
+                    onChange={() => update('published', option.value)}
+                  />
+                  <b>{option.label}</b> <span className="opacity-70">— {option.hint}</span>
+                </label>
+              ))}
+            </fieldset>
+
             <div>
-              <label htmlFor="title" className={labelClass}>Titre</label>
+              <label htmlFor="title" className={labelClass}>Titre (anglais)</label>
               <input id="title" type="text" value={formData.title} onChange={(e) => handleTitle(e.target.value)}
-                className={inputClass} placeholder="Mon super projet" maxLength={120} required />
+                className={inputClass} placeholder="My great project" maxLength={120} required />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -115,8 +160,8 @@ export default function ProjectForm({ project }: { project?: Project }) {
                 <input id="slug" type="text" value={formData.slug}
                   onChange={(e) => { setSlugTouched(true); update('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-')) }}
                   onBlur={() => update('slug', slugify(formData.slug))}
-                  className={inputClass} placeholder="mon-super-projet" pattern="[a-z0-9]+(-[a-z0-9]+)*" required />
-                <p className="text-xs text-slate-500 mt-1">Changer le slug change l&apos;URL publique (mauvais pour le SEO).</p>
+                  className={inputClass} placeholder="my-great-project" pattern="[a-z0-9]+(-[a-z0-9]+)*" required />
+                <p className={hintClass}>Changer le slug change l&apos;URL publique (mauvais pour le SEO).</p>
               </div>
               <div>
                 <label htmlFor="category" className={labelClass}>Catégorie</label>
@@ -146,13 +191,33 @@ export default function ProjectForm({ project }: { project?: Project }) {
             </div>
 
             <div>
-              <label htmlFor="description" className={labelClass}>
-                Description <span className="text-slate-500 text-xs">(texte ou HTML simple : b, i, br, p, ul, li, a)</span>
-              </label>
-              <textarea id="description" value={formData.description}
-                onChange={(e) => update('description', e.target.value)}
-                rows={6} className={`${inputClass} resize-y`} placeholder="Description du projet..." />
-              <p className="text-xs text-slate-500 mt-1">Les ~155 premiers caractères servent de description Google.</p>
+              <label htmlFor="description" className={labelClass}>Description (anglais)</label>
+              <RichTextEditor id="description" value={formData.description}
+                onChange={(html) => update('description', html)} placeholder="Description (EN)" />
+              <p className={hintClass}>Les ~155 premiers caractères servent de description Google : commence par une phrase qui résume le projet.</p>
+            </div>
+
+            <div className="border border-white/20">
+              <button type="button" onClick={() => setShowFr((v) => !v)} aria-expanded={showFr}
+                className="w-full flex items-center justify-between px-4 py-3 text-left text-white font-semibold hover:bg-white/5">
+                <span>🇫🇷 Version française <span className="text-slate-400 font-normal text-sm">(optionnel — sinon le texte anglais est affiché)</span></span>
+                <span aria-hidden="true">{showFr ? '−' : '+'}</span>
+              </button>
+              {showFr && (
+                <div className="space-y-6 p-4 border-t border-white/20">
+                  <div>
+                    <label htmlFor="titleFr" className={labelClass}>Titre (français)</label>
+                    <input id="titleFr" type="text" value={formData.titleFr}
+                      onChange={(e) => update('titleFr', e.target.value)}
+                      className={inputClass} placeholder={formData.title || 'Mon super projet'} maxLength={120} />
+                  </div>
+                  <div>
+                    <label htmlFor="descriptionFr" className={labelClass}>Description (français)</label>
+                    <RichTextEditor id="descriptionFr" value={formData.descriptionFr}
+                      onChange={(html) => update('descriptionFr', html)} placeholder="Description (FR)" />
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>

@@ -1,11 +1,10 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
 }
 
 enum ProjectCategory {
@@ -15,21 +14,27 @@ enum ProjectCategory {
 }
 
 model Project {
-  id          Int             @id @default(autoincrement())
-  title       String
-  slug        String          @unique
-  description String?
-  techStack   String[]
-  images      String[]
-  thumbnail   String?
-  githubUrl   String?
-  liveUrl     String?
-  category    ProjectCategory @default(personal)
-  year        Int?
-  highlight   Boolean         @default(false)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id            Int             @id @default(autoincrement())
+  title         String
+  titleFr       String?
+  slug          String          @unique
+  description   String?
+  descriptionFr String?
+  techStack     String[]
+  images        String[]
+  imageAlts     String[]        @default([])
+  thumbnail     String?
+  githubUrl     String?
+  liveUrl       String?
+  category      ProjectCategory @default(personal)
+  year          Int?
+  highlight     Boolean         @default(false)
+  published     Boolean         @default(true)
+  position      Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 
+  @@index([published, position])
   @@map("projects")
 }
 

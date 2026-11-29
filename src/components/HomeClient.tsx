@@ -11,10 +11,12 @@ import MiniContactForm from '@/components/MiniContactForm'
 import ProjectsSection from '@/components/ProjectsSection'
 import PageTransition from '@/components/PageTransition'
 import Skills from '@/components/Skills'
+import { useI18n } from '@/i18n/client'
 
-type HighlightImage = { src: string; slug: string; title: string }
+type HighlightImage = { src: string; slug: string; title: string; alt: string }
 
 export default function HomeClient({ highlightImages }: { highlightImages: HighlightImage[] }) {
+  const { dict } = useI18n()
   const [isUnlocked, setIsUnlocked] = useState(false)
   const handleUnlock = useCallback(() => setIsUnlocked(true), [])
 
@@ -24,7 +26,7 @@ export default function HomeClient({ highlightImages }: { highlightImages: Highl
         <Header isUnlocked={isUnlocked} />
         <main className="relative intro-reveal">
           <section
-            aria-label="Introduction"
+            aria-label={dict.home.intro}
             className="h-svh flex flex-col justify-center items-center relative overflow-hidden"
           >
             <div className="hidden md:block">
@@ -75,9 +77,9 @@ export default function HomeClient({ highlightImages }: { highlightImages: Highl
                       transition={{ duration: 0.8, delay: 0.2 }}
                       className="text-4xl md:text-6xl lg:text-7xl mb-8 font-neue-semibold"
                     >
-                      I&apos;m Mathys,
+                      {dict.home.hello}
                       <br />
-                      <span className="font-neue">Junior Web Developer</span>
+                      <span className="font-neue">{dict.home.role}</span>
                     </motion.h2>
 
                     <motion.p
@@ -87,7 +89,7 @@ export default function HomeClient({ highlightImages }: { highlightImages: Highl
                       transition={{ duration: 0.8, delay: 0.4 }}
                       className="text-xl md:text-2xl mb-6 font-neue"
                     >
-                      Based in Montpellier, France
+                      {dict.home.based}
                     </motion.p>
 
                     <motion.p
@@ -97,8 +99,7 @@ export default function HomeClient({ highlightImages }: { highlightImages: Highl
                       transition={{ duration: 0.8, delay: 0.6 }}
                       className="text-lg max-w-4xl font-neue"
                     >
-                      Passionate about web development, internet, and IT in general. Modern, functional, and
-                      streamlined design to bring your unique projects to life.
+                      {dict.home.pitch}
                     </motion.p>
                   </div>
                 </div>
@@ -114,7 +115,7 @@ export default function HomeClient({ highlightImages }: { highlightImages: Highl
 
           <ProjectsSection images={highlightImages} />
           <Skills />
-          <section className="lg:py-20 py-15 scroll-mt-16" id="contact" aria-label="Contact">
+          <section className="lg:py-20 py-15 scroll-mt-16" id="contact" aria-label={dict.contact.section}>
             <MiniContactForm />
           </section>
         </main>

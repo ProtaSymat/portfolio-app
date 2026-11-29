@@ -1,12 +1,20 @@
 import { ImageResponse } from 'next/og'
 import { OG_COLORS, OG_SIZE, loadOgAssets } from '@/lib/og'
 import { siteConfig } from '@/lib/site'
+import { isLocale, locales } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 
 export const alt = `${siteConfig.name} — ${siteConfig.jobTitle} in ${siteConfig.location.city}`
 export const size = OG_SIZE
 export const contentType = 'image/png'
 
-export default async function Image() {
+export function generateStaticParams() {
+  return locales.map((lang) => ({ lang }))
+}
+
+export default async function Image({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang } = await params
+  const dict = getDictionary(isLocale(lang) ? lang : 'en')
   const { fonts, logoSrc } = await loadOgAssets()
 
   return new ImageResponse(
@@ -30,7 +38,7 @@ export default async function Image() {
             <span>GIRAULT</span>
           </div>
           <div style={{ fontFamily: 'Neue', fontWeight: 600, fontSize: 44, color: OG_COLORS.light, marginTop: 30 }}>
-            {siteConfig.jobTitle}
+            {dict.meta.jobTitle}
           </div>
           <div style={{ fontFamily: 'Neue', fontSize: 30, color: OG_COLORS.muted, marginTop: 12 }}>
             {`${siteConfig.location.city}, ${siteConfig.location.country}`}

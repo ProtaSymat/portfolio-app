@@ -2,11 +2,16 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { useI18n } from '@/i18n/client'
+import { localePath, stripLocale, type Locale } from '@/i18n/config'
 
 export default function Header({ isUnlocked = true }: { isUnlocked?: boolean }) {
   const pathname = usePathname()
-  const isHomePage = pathname === '/'
+  const { locale, dict, href } = useI18n()
+  const basePath = stripLocale(pathname)
+  const isHomePage = basePath === '/'
   const shouldShow = !isHomePage || isUnlocked
+  const otherLocale: Locale = locale === 'fr' ? 'en' : 'fr'
 
   return (
     <header
@@ -15,19 +20,29 @@ export default function Header({ isUnlocked = true }: { isUnlocked?: boolean }) 
       }`}
     >
       <div className="mx-2 sm:mx-5 px-4 flex items-center justify-between">
-        <Link href="/" className="flex items-center" aria-label="Mathys Girault — home">
+        <Link href={href('/')} className="flex items-center" aria-label={dict.nav.homeAria}>
           <Image src="/logo-white.svg" alt="" width={32} height={32} className="w-8 h-8 object-contain" />
         </Link>
-        <nav aria-label="Main" className="flex gap-8 sm:gap-10 items-center">
+        <nav aria-label={dict.nav.main} className="flex gap-6 sm:gap-10 items-center">
           <Link
-            href="/projects"
-            aria-current={pathname.startsWith('/projects') ? 'page' : undefined}
+            href={href('/projects')}
+            aria-current={basePath.startsWith('/projects') ? 'page' : undefined}
             className="text-white font-neue-semibold text-base py-2"
           >
-            work
+            {dict.nav.work}
           </Link>
-          <Link href="/#contact" className="text-white font-neue-semibold text-base py-2">
-            contact
+          <Link href={`${href('/')}#contact`} className="text-white font-neue-semibold text-base py-2">
+            {dict.nav.contact}
+          </Link>
+          <Link
+            href={localePath(otherLocale, basePath)}
+            hrefLang={otherLocale}
+            lang={otherLocale}
+            aria-label={dict.nav.switchTo}
+            title={dict.nav.switchTo}
+            className="text-white/70 hover:text-white font-neue-semibold text-sm border border-white/40 hover:border-white px-2 py-1 transition-colors"
+          >
+            {dict.nav.switchLabel}
           </Link>
         </nav>
       </div>

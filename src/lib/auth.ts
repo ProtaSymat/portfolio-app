@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import jwt from 'jsonwebtoken'
 
 export const ADMIN_COOKIE = 'admin_token'
-export const SESSION_MAX_AGE = 60 * 60 * 24 * 7 // 7 days
+export const SESSION_MAX_AGE = 60 * 60 * 24 * 7
 
 type AdminPayload = { adminId: string; email: string }
 
@@ -30,17 +30,14 @@ function verifyToken(token: string | undefined): AdminPayload | null {
   }
 }
 
-/** For Route Handlers. */
 export function verifyAdmin(request: NextRequest) {
   return verifyToken(request.cookies.get(ADMIN_COOKIE)?.value)
 }
 
-/** For Route Handlers: returns a 401 response when the request is not authenticated. */
 export function unauthorized() {
   return NextResponse.json({ success: false, error: 'Non autorisé' }, { status: 401 })
 }
 
-/** For Server Components: redirects to the login page when not authenticated. */
 export async function requireAdminPage() {
   const cookieStore = await cookies()
   const admin = verifyToken(cookieStore.get(ADMIN_COOKIE)?.value)
