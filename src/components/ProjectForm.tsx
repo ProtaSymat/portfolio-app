@@ -8,7 +8,7 @@ import AdminHeader from './AdminHeader'
 import ImageUploader from './ImageUploader'
 
 const inputClass =
-  'w-full p-3 sm:p-4 bg-white/10 border border-white/20 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500'
+  'w-full p-3 sm:p-4 bg-white/10 border border-white/20  text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500'
 const labelClass = 'block text-sm font-medium text-slate-300 mb-2'
 
 function slugify(value: string) {
@@ -95,10 +95,10 @@ export default function ProjectForm({ project }: { project?: Project }) {
 
           <form
             onSubmit={handleSubmit}
-            className="space-y-6 bg-white/10 backdrop-blur-xl rounded-2xl p-5 sm:p-8 border border-white/20"
+            className="space-y-6 bg-white/10 backdrop-blur-xl p-5 sm:p-8 border border-white/20"
           >
             {error && (
-              <p role="alert" className="bg-red-600/20 border border-red-500 text-red-200 rounded-xl p-4">
+              <p role="alert" className="bg-red-600/20 border border-red-500 text-red-200 p-4">
                 {error}
               </p>
             )}
@@ -122,7 +122,7 @@ export default function ProjectForm({ project }: { project?: Project }) {
                 <label htmlFor="category" className={labelClass}>Catégorie</label>
                 <select id="category" value={formData.category}
                   onChange={(e) => update('category', e.target.value as Project['category'])}
-                  className="w-full p-3 sm:p-4 bg-slate-800 border border-white/20 rounded-xl text-white focus:ring-2 focus:ring-blue-500">
+                  className="w-full p-3 sm:p-4 bg-slate-800 border border-white/20 text-white focus:ring-2 focus:ring-blue-500">
                   <option value="personal">Personnel</option>
                   <option value="professional">Professionnel</option>
                   <option value="academic">Académique</option>
@@ -182,7 +182,7 @@ export default function ProjectForm({ project }: { project?: Project }) {
             <div className="flex items-center gap-3">
               <input type="checkbox" id="highlight" checked={formData.highlight}
                 onChange={(e) => update('highlight', e.target.checked)}
-                className="w-5 h-5 rounded focus:ring-blue-500" />
+                className="w-5 h-5 focus:ring-blue-500" />
               <label htmlFor="highlight" className="text-slate-300 font-medium">
                 Mettre en avant (affiché sur la page d&apos;accueil)
               </label>
@@ -190,11 +190,11 @@ export default function ProjectForm({ project }: { project?: Project }) {
 
             <div className="flex flex-col-reverse sm:flex-row gap-4">
               <Link href="/admin/dashboard"
-                className="flex-1 text-center bg-gray-600 hover:bg-gray-700 text-white font-bold py-4 px-8 rounded-2xl text-lg transition-all">
+                className="flex-1 text-center bg-gray-600 hover:bg-gray-700 text-white font-bold py-4 px-8 text-lg transition-all">
                 Annuler
               </Link>
               <button type="submit" disabled={isSaving || isUploading}
-                className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-4 px-8 rounded-2xl text-lg transition-all disabled:opacity-60">
+                className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-4 px-8 text-lg transition-all disabled:opacity-60">
                 {isUploading ? 'Upload en cours…' : isSaving ? 'Enregistrement…' : isEdit ? 'Sauvegarder' : 'Ajouter le projet'}
               </button>
             </div>

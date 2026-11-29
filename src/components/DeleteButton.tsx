@@ -29,7 +29,7 @@ export default function DeleteButton({ projectId }: { projectId: number }) {
     <button
       onClick={handleDelete}
       disabled={isDeleting}
-      className="flex-1 text-center py-3 px-4 bg-red-600 hover:bg-red-700 text-white rounded-xl transition-colors disabled:opacity-60"
+      className="flex-1 text-center py-3 px-4 bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-60"
     >
       {isDeleting ? 'Suppression…' : 'Supprimer'}
     </button>

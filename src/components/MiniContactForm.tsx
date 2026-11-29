@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import emailjs from '@emailjs/browser'
 
 type Field = 'name' | 'email' | 'message'
@@ -13,6 +14,55 @@ export default function ContactForm() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [formData, setFormData] = useState({ name: '', email: '', message: '', website: '' })
   const [status, setStatus] = useState<'idle' | 'loading' | 'sent' | 'error'>('idle')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const frameRef = useRef(0)
+  const [revealed, setRevealed] = useState(false)
+
+  // Desktop "creative" layout: pieces drop in when the section enters the viewport
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setRevealed(true)
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.25 }
+    )
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [status])
+
+  // Mouse parallax: only updates two CSS variables (no React re-render)
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const root = rootRef.current
+    if (!root || frameRef.current) return
+    const { clientX, clientY } = e
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0
+      const rect = root.getBoundingClientRect()
+      root.style.setProperty('--mx', (((clientX - rect.left) / rect.width) * 2 - 1).toFixed(3))
+      root.style.setProperty('--my', (((clientY - rect.top) / rect.height) * 2 - 1).toFixed(3))
+    })
+  }
+  const resetMouse = () => {
+    rootRef.current?.style.setProperty('--mx', '0')
+    rootRef.current?.style.setProperty('--my', '0')
+  }
+
+  // Magnetic SEND button
+  const handleMagnet = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const btn = e.currentTarget
+    const rect = btn.getBoundingClientRect()
+    btn.style.setProperty('--bx', `${((e.clientX - rect.left - rect.width / 2) * 0.3).toFixed(1)}px`)
+    btn.style.setProperty('--by', `${((e.clientY - rect.top - rect.height / 2) * 0.3).toFixed(1)}px`)
+  }
+  const resetMagnet = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.style.setProperty('--bx', '0px')
+    e.currentTarget.style.setProperty('--by', '0px')
+  }
 
   const validateForm = () => {
     const newErrors: Partial<Record<Field, string>> = {}
@@ -83,13 +133,22 @@ export default function ContactForm() {
     'aria-describedby': errors[field] ? `${field}-error` : undefined,
   })
 
-  return (
-    <div className="relative w-full max-w-3xl mx-auto px-6 pt-14 pb-20 bg-secondary overflow-hidden">
-      <h2 className="contact-title relative z-10 mb-6 text-center">CONTACT</h2>
+  const typed = formData.name.length + formData.email.length + formData.message.length
 
-      <form onSubmit={handleSubmit} noValidate className="relative z-[5] flex flex-col px-0 sm:px-5">
-        <div className="w-full sm:w-60">
-          <div className="field-wrap field-wrap--name w-full sm:w-50 z-[3]">
+  return (
+    <div
+      ref={rootRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={resetMouse}
+      data-revealed={revealed || undefined}
+      style={{ '--typed': typed } as React.CSSProperties}
+      className="cf relative w-full max-w-3xl mx-auto px-6 pt-14 pb-20 bg-secondary overflow-hidden lg:overflow-visible"
+    >
+      <h2 className="contact-title cf-title relative z-10 mb-6 text-center">CONTACT</h2>
+
+      <form onSubmit={handleSubmit} noValidate className="cf-form relative z-[5] flex flex-col px-0 sm:px-5">
+        <div className="cf-piece cf-name w-full sm:w-60" style={{ '--i': 1 } as React.CSSProperties}>
+          <div className="cf-tilt field-wrap w-full sm:w-50">
             <label htmlFor="name" className="sr-only">Name</label>
             <input id="name" type="text" name="name" value={formData.name} onChange={handleChange}
               placeholder="Name :" autoComplete="name" maxLength={50} {...errorProps('name')}
@@ -98,13 +157,25 @@ export default function ContactForm() {
           </div>
         </div>
 
-        <div className="w-full sm:w-80 mt-5">
-          <div className="field-wrap field-wrap--email w-full sm:w-3/4 z-[2]">
+        <div className="cf-piece cf-email w-full sm:w-80 mt-5" style={{ '--i': 2 } as React.CSSProperties}>
+          <div className="cf-tilt field-wrap w-full sm:w-3/4">
             <label htmlFor="email" className="sr-only">Email</label>
             <input id="email" type="email" name="email" value={formData.email} onChange={handleChange}
               placeholder="Email :" autoComplete="email" inputMode="email" {...errorProps('email')}
               className={`field-input${errors.email ? ' border-red-600' : ''}`} />
             {errors.email && <span id="email-error" className="field-error">{errors.email}</span>}
+          </div>
+        </div>
+
+        {/* Decorative logos (desktop only) — they spin as you type */}
+        <div aria-hidden="true" className="cf-piece cf-logo cf-logo--1 hidden lg:block" style={{ '--i': 3 } as React.CSSProperties}>
+          <div className="cf-tilt">
+            <Image src="/logo.svg" alt="" width={125} height={125} />
+          </div>
+        </div>
+        <div aria-hidden="true" className="cf-piece cf-logo cf-logo--2 hidden lg:block" style={{ '--i': 4 } as React.CSSProperties}>
+          <div className="cf-tilt">
+            <Image src="/logo.svg" alt="" width={105} height={105} />
           </div>
         </div>
 
@@ -115,32 +186,44 @@ export default function ContactForm() {
             value={formData.website} onChange={handleChange} />
         </div>
 
-        <div className="relative w-full z-[1] mt-5">
-          <label htmlFor="message" className="sr-only">Message</label>
-          <textarea id="message" name="message" value={formData.message} onChange={handleChange}
-            placeholder="Message :" rows={6} maxLength={2000} {...errorProps('message')}
-            className={`field-input field-wrap field-wrap--message resize-none min-h-[150px]${errors.message ? ' border-red-600' : ''}`} />
-          {errors.message && <span id="message-error" className="field-error">{errors.message}</span>}
-
-          {status === 'error' && (
-            <p role="alert" className="field-error">
-              Oops, the message could not be sent. Please try again in a moment.
-            </p>
-          )}
-
-          <div className="mt-4">
-            <button type="submit" disabled={status === 'loading'}
-              className="inline-flex items-center gap-2 w-fit text-secondary font-akira whitespace-nowrap bg-primary text-sm px-5 py-2.5 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed">
-              {status === 'loading' ? (
-                <>
-                  <span aria-hidden="true" className="inline-block w-4 h-4 border-2 border-secondary/30 border-t-secondary rounded-full animate-spin" />
-                  SENDING…
-                </>
-              ) : (
-                <>SEND →</>
-              )}
-            </button>
+        <div className="cf-piece cf-message relative w-full mt-5" style={{ '--i': 5 } as React.CSSProperties}>
+          <div className="cf-tilt">
+            <label htmlFor="message" className="sr-only">Message</label>
+            <textarea id="message" name="message" value={formData.message} onChange={handleChange}
+              placeholder="Message :" rows={6} maxLength={2000} {...errorProps('message')}
+              className={`field-input resize-none min-h-[150px]${errors.message ? ' border-red-600' : ''}`} />
+            {errors.message && <span id="message-error" className="field-error">{errors.message}</span>}
           </div>
+        </div>
+
+        {status === 'error' && (
+          <p role="alert" className="field-error cf-status">
+            Oops, the message could not be sent. Please try again in a moment.
+          </p>
+        )}
+
+        <div className="cf-piece cf-send mt-4" style={{ '--i': 6 } as React.CSSProperties}>
+          <button
+            type="submit"
+            disabled={status === 'loading'}
+            onMouseMove={handleMagnet}
+            onMouseLeave={resetMagnet}
+            className="cf-tilt cf-send-btn inline-flex items-center justify-center gap-2 w-fit text-secondary font-akira whitespace-nowrap bg-primary text-sm px-5 py-2.5 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {status === 'loading' ? (
+              <>
+                <span aria-hidden="true" className="inline-block w-4 h-4 border-2 border-secondary/30 border-t-secondary rounded-full animate-spin" />
+                SENDING…
+              </>
+            ) : (
+              <>
+                SEND
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="cf-arrow w-5 h-5 -rotate-45" fill="currentColor">
+                  <path d="M2 10.2h13.1L9.6 4.7l2.5-2.5L22 12l-9.9 9.8-2.5-2.5 5.5-5.5H2z" />
+                </svg>
+              </>
+            )}
+          </button>
         </div>
       </form>
     </div>

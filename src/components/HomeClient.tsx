@@ -22,7 +22,7 @@ export default function HomeClient({ highlightImages }: { highlightImages: Highl
     <MotionConfig reducedMotion="user">
       <PageTransition>
         <Header isUnlocked={isUnlocked} />
-        <main className="relative">
+        <main className="relative intro-reveal">
           <section
             aria-label="Introduction"
             className="h-svh flex flex-col justify-center items-center relative overflow-hidden"

@@ -23,7 +23,7 @@ export default async function AdminDashboard() {
             <h1 className="text-3xl sm:text-5xl font-bold text-white">Dashboard Admin</h1>
             <Link
               href="/admin"
-              className="px-6 py-3 bg-white hover:bg-gray-100 text-primary font-bold rounded-xl transition-colors text-center"
+              className="px-6 py-3 bg-white hover:bg-gray-100 text-primary font-bold transition-colors text-center"
             >
               + Nouveau projet
             </Link>
@@ -34,7 +34,7 @@ export default async function AdminDashboard() {
               <p className="text-2xl text-gray-400 mb-8">Aucun projet pour l&apos;instant</p>
               <Link
                 href="/admin"
-                className="px-8 py-4 bg-white hover:bg-gray-100 text-primary font-bold rounded-xl inline-block"
+                className="px-8 py-4 bg-white hover:bg-gray-100 text-primary font-bold inline-block"
               >
                 Ajouter mon premier projet
               </Link>
@@ -44,10 +44,10 @@ export default async function AdminDashboard() {
               {projects.map((project) => (
                 <div
                   key={project.id}
-                  className="bg-primary rounded-2xl p-6 lg:p-8 border border-white hover:border-gray-300 hover:shadow-2xl transition-all duration-300 flex flex-col"
+                  className="bg-primary p-6 lg:p-8 border border-white hover:border-gray-300 hover:shadow-2xl transition-all duration-300 flex flex-col"
                 >
                   {project.highlight && (
-                    <span className="self-start px-3 py-1 bg-yellow-400 text-primary rounded-full text-sm font-semibold mb-4">
+                    <span className="self-start px-3 py-1 bg-yellow-400 text-primary text-sm font-semibold mb-4">
                       ⭐ Highlight
                     </span>
                   )}
@@ -60,7 +60,7 @@ export default async function AdminDashboard() {
                   {project.techStack.length > 0 && (
                     <div className="flex flex-wrap gap-2 mb-6">
                       {project.techStack.map((tech) => (
-                        <span key={tech} className="px-3 py-1 bg-gray-800 text-white rounded-full text-sm">
+                        <span key={tech} className="px-3 py-1 bg-gray-800 text-white text-sm">
                           {tech}
                         </span>
                       ))}
@@ -70,7 +70,7 @@ export default async function AdminDashboard() {
                   <div className="flex gap-3 mt-auto">
                     <Link
                       href={`/admin/project/${project.id}/edit`}
-                      className="flex-1 text-center py-3 px-4 border border-white hover:bg-white hover:text-primary text-white rounded-xl transition-colors"
+                      className="flex-1 text-center py-3 px-4 border border-white hover:bg-white hover:text-primary text-white transition-colors"
                     >
                       Modifier
                     </Link>

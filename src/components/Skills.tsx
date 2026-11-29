@@ -56,7 +56,7 @@ export default function Skills() {
                     <li
                       key={skill}
                       title={learningSkills.has(skill) ? 'Currently learning' : undefined}
-                      className="px-3 py-1 border border-secondary text-secondary text-xs font-semibold uppercase tracking-widest rounded-sm hover:bg-secondary hover:text-primary transition-colors duration-200 cursor-default"
+                      className="px-3 py-1 border border-secondary text-secondary text-xs font-semibold uppercase tracking-widest hover:bg-secondary hover:text-primary transition-colors duration-200 cursor-default"
                     >
                       {skill}
                       {learningSkills.has(skill) && (

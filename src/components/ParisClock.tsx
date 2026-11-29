@@ -41,7 +41,7 @@ export default function ParisClock() {
         {isOpen && (
           <span
             role="status"
-            className="absolute top-full mt-4 left-1/2 -translate-x-1/2 bg-primary text-white text-sm px-3 py-2 rounded whitespace-nowrap shadow-lg font-sans"
+            className="absolute top-full mt-4 left-1/2 -translate-x-1/2 bg-primary text-white text-sm px-3 py-2 whitespace-nowrap shadow-lg font-sans"
             style={{ animation: 'float-circular 9s ease-in-out infinite' }}
           >
             <span className={`inline-block w-2 h-2 mr-2 rounded-full ${isLate ? 'bg-red-500' : 'bg-green-500'}`} />

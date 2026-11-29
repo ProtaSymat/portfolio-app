@@ -36,7 +36,7 @@ export default function AdminLogin() {
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4">
-      <form onSubmit={handleSubmit} className="bg-white p-6 sm:p-8 rounded shadow-md w-full max-w-sm">
+      <form onSubmit={handleSubmit} className="bg-white p-6 sm:p-8 shadow-md w-full max-w-sm">
         <h1 className="text-2xl font-bold mb-6">Connexion Admin</h1>
 
         {error && (
@@ -74,7 +74,7 @@ export default function AdminLogin() {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-primary text-white p-2 rounded disabled:opacity-60"
+          className="w-full bg-primary text-white p-2 disabled:opacity-60"
         >
           {isLoading ? 'Connexion…' : 'Se connecter'}
         </button>

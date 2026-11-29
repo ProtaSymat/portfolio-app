@@ -152,7 +152,7 @@ function Lightbox({
               }}
               aria-label={`Show image ${i + 1}`}
               aria-current={i === current}
-              className={`relative flex-shrink-0 w-10 h-10 md:w-12 md:h-12 rounded overflow-hidden border-2 transition-all ${
+              className={`relative flex-shrink-0 w-10 h-10 md:w-12 md:h-12  overflow-hidden border-2 transition-all ${
                 i === current ? 'border-white opacity-100 scale-110' : 'border-transparent opacity-40 hover:opacity-70'
               }`}
             >
@@ -177,7 +177,7 @@ export default function GalleryGrid({ images, title }: { images: string[]; title
             <button
               type="button"
               onClick={() => setLightboxIndex(i)}
-              className="group relative block w-full aspect-[4/3] overflow-hidden rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="group relative block w-full aspect-[4/3] overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label={`Enlarge ${title} — screenshot ${i + 1}`}
             >
               <Image

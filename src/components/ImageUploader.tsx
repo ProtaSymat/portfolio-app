@@ -172,7 +172,7 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
           setIsDragging(false)
           handleFiles(e.dataTransfer.files)
         }}
-        className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-colors ${
+        className={`flex flex-col items-center justify-center gap-2  border-2 border-dashed p-8 text-center cursor-pointer transition-colors ${
           isDragging ? 'border-blue-400 bg-blue-500/10' : 'border-white/30 hover:border-white/60 hover:bg-white/5'
         }`}
       >
@@ -210,7 +210,7 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
                 )}
               </div>
               {!u.error && (
-                <div className="h-1.5 mt-1 rounded bg-white/10 overflow-hidden">
+                <div className="h-1.5 mt-1 bg-white/10 overflow-hidden">
                   <div className="h-full bg-blue-500 transition-all" style={{ width: `${u.progress}%` }} />
                 </div>
               )}
@@ -246,7 +246,7 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
                   setDragIndex(null)
                 }}
                 onDragEnd={() => setDragIndex(null)}
-                className={`relative group rounded-lg overflow-hidden border-2 bg-black/30 cursor-grab active:cursor-grabbing ${
+                className={`relative group  overflow-hidden border-2 bg-black/30 cursor-grab active:cursor-grabbing ${
                   index === 0 ? 'border-yellow-400' : 'border-white/10'
                 } ${dragIndex === index ? 'opacity-40' : ''}`}
               >
@@ -255,7 +255,7 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
                 </div>
 
                 {index === 0 && (
-                  <span className="absolute top-1.5 left-1.5 bg-yellow-400 text-slate-900 text-[10px] font-bold uppercase px-2 py-0.5 rounded">
+                  <span className="absolute top-1.5 left-1.5 bg-yellow-400 text-slate-900 text-[10px] font-bold uppercase px-2 py-0.5">
                     Principale
                   </span>
                 )}
@@ -263,23 +263,23 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
                 <div className="flex items-center justify-between gap-1 p-1.5 bg-slate-900/90">
                   <div className="flex gap-1">
                     <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0}
-                      aria-label="Déplacer vers la gauche" className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 text-white disabled:opacity-30">
+                      aria-label="Déplacer vers la gauche" className="w-8 h-8 bg-white/10 hover:bg-white/20 text-white disabled:opacity-30">
                       ←
                     </button>
                     <button type="button" onClick={() => move(index, index + 1)} disabled={index === images.length - 1}
-                      aria-label="Déplacer vers la droite" className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 text-white disabled:opacity-30">
+                      aria-label="Déplacer vers la droite" className="w-8 h-8 bg-white/10 hover:bg-white/20 text-white disabled:opacity-30">
                       →
                     </button>
                     {index !== 0 && (
                       <button type="button" onClick={() => move(index, 0)}
                         aria-label="Définir comme image principale" title="Définir comme image principale"
-                        className="w-8 h-8 rounded bg-white/10 hover:bg-yellow-400 hover:text-slate-900 text-white">
+                        className="w-8 h-8 bg-white/10 hover:bg-yellow-400 hover:text-slate-900 text-white">
                         ★
                       </button>
                     )}
                   </div>
                   <button type="button" onClick={() => remove(index)}
-                    aria-label="Retirer cette image" className="w-8 h-8 rounded bg-red-600/80 hover:bg-red-600 text-white">
+                    aria-label="Retirer cette image" className="w-8 h-8 bg-red-600/80 hover:bg-red-600 text-white">
                     ✕
                   </button>
                 </div>
@@ -299,9 +299,9 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
             onChange={(e) => setUrlInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addUrl())}
             placeholder="https://res.cloudinary.com/..."
-            className="flex-1 min-w-0 p-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 min-w-0 p-3 bg-white/10 border border-white/20 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
-          <button type="button" onClick={addUrl} className="px-4 rounded-xl bg-white/20 hover:bg-white/30 text-white font-semibold">
+          <button type="button" onClick={addUrl} className="px-4 bg-white/20 hover:bg-white/30 text-white font-semibold">
             Ajouter
           </button>
         </div>
