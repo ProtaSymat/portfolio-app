@@ -22,6 +22,10 @@ npm run typecheck
 | `NEXT_PUBLIC_EMAILJS_SERVICE_ID` | ✅ | EmailJS service (contact form) |
 | `NEXT_PUBLIC_EMAILJS_TEMPLATE_ID` | ✅ | EmailJS template |
 | `NEXT_PUBLIC_EMAILJS_USER_ID` | ✅ | EmailJS public key |
+| `CLOUDINARY_CLOUD_NAME` | ✅ | Cloudinary cloud name (`drlzrgjna`) |
+| `CLOUDINARY_API_KEY` | ✅ | Cloudinary API key (image upload from the admin) |
+| `CLOUDINARY_API_SECRET` | ✅ | Cloudinary API secret (server only, never exposed) |
+| `CLOUDINARY_FOLDER` | optional | Upload folder (default `portfolio`) |
 | `NEXT_PUBLIC_SITE_URL` | recommended | Canonical URL, e.g. `https://mathysgirault.dev` (defaults to the Vercel production domain) |
 | `GOOGLE_SITE_VERIFICATION` | optional | Google Search Console verification token |
 
@@ -32,7 +36,7 @@ npm run typecheck
   ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-password' npm run create-admin
   ```
 - Log in at `/admin/login`, then manage projects from `/admin/dashboard`.
-- Images: **one URL per line** (Cloudinary URLs contain commas). The first image is the cover.
+- Images: drag & drop (or click) in the project form — they are uploaded straight to Cloudinary. Reorder them by dragging; the first one is the cover. Removing an image from a project does not delete it from Cloudinary.
 - Descriptions accept plain text or simple HTML (`b`, `i`, `br`, `p`, `ul`, `li`, `a`); anything else is stripped.
 - Every create / update / delete instantly refreshes the public pages and the sitemap.
 

@@ -1,0 +1,313 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
+
+const MAX_IMAGES = 20
+const MAX_FILE_SIZE = 10 * 1024 * 1024 // Cloudinary free plan limit
+const WEB_FORMATS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'])
+
+type Signature = { cloudName: string; apiKey: string; folder: string; timestamp: number; signature: string }
+type Upload = { id: string; name: string; progress: number; error?: string }
+
+type Props = {
+  images: string[]
+  onChange: (images: string[]) => void
+  onBusyChange?: (busy: boolean) => void
+}
+
+/** Small preview URL (Cloudinary transformation) so the admin grid stays fast. */
+function previewUrl(url: string) {
+  return url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/c_fill,w_400,h_300,q_auto/') : url
+}
+
+function uploadFile(file: File, sig: Signature, onProgress: (p: number) => void) {
+  return new Promise<string>((resolve, reject) => {
+    const body = new FormData()
+    body.append('file', file)
+    body.append('api_key', sig.apiKey)
+    body.append('timestamp', String(sig.timestamp))
+    body.append('signature', sig.signature)
+    body.append('folder', sig.folder)
+
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`)
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100))
+    xhr.onerror = () => reject(new Error('Erreur réseau'))
+    xhr.onload = () => {
+      const data = JSON.parse(xhr.responseText || '{}')
+      if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
+        // HEIC (iPhone), TIFF… are not displayable in browsers: ask Cloudinary for a JPG version
+        const url: string = WEB_FORMATS.has(String(data.format).toLowerCase())
+          ? data.secure_url
+          : data.secure_url.replace(/\.[a-z0-9]+$/i, '.jpg')
+        resolve(url)
+      } else {
+        reject(new Error(data.error?.message ?? `Erreur Cloudinary (${xhr.status})`))
+      }
+    }
+    xhr.send(body)
+  })
+}
+
+export default function ImageUploader({ images, onChange, onBusyChange }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [uploads, setUploads] = useState<Upload[]>([])
+  const [isDragging, setIsDragging] = useState(false)
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [urlInput, setUrlInput] = useState('')
+  const [message, setMessage] = useState('')
+  // Always work on the latest list (uploads finish asynchronously)
+  const imagesRef = useRef(images)
+  useEffect(() => {
+    imagesRef.current = images
+  }, [images])
+
+  const isUploading = uploads.some((u) => !u.error && u.progress < 100)
+
+  const handleFiles = async (fileList: FileList | File[]) => {
+    setMessage('')
+    const files = Array.from(fileList).filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name))
+    if (files.length === 0) return
+
+    const room = MAX_IMAGES - imagesRef.current.length
+    if (room <= 0) {
+      setMessage(`Maximum ${MAX_IMAGES} images par projet`)
+      return
+    }
+    const accepted = files.slice(0, room)
+    if (files.length > room) setMessage(`Seules les ${room} premières images ont été ajoutées (max ${MAX_IMAGES})`)
+
+    let sig: Signature
+    try {
+      const res = await fetch('/api/admin/upload-signature', { method: 'POST' })
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(data?.error ?? 'Impossible de préparer l’upload')
+      sig = data
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Impossible de préparer l’upload')
+      return
+    }
+
+    const batch: Upload[] = accepted.map((file) => ({
+      id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`,
+      name: file.name,
+      progress: 0,
+      error: file.size > MAX_FILE_SIZE ? 'Fichier trop lourd (10 Mo max)' : undefined,
+    }))
+    setUploads((prev) => [...prev, ...batch])
+    onBusyChange?.(true)
+
+    const update = (id: string, patch: Partial<Upload>) =>
+      setUploads((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)))
+
+    const results = await Promise.all(
+      accepted.map(async (file, i) => {
+        const { id, error } = batch[i]
+        if (error) return null
+        try {
+          const url = await uploadFile(file, sig, (progress) => update(id, { progress }))
+          update(id, { progress: 100 })
+          return url
+        } catch (err) {
+          update(id, { error: err instanceof Error ? err.message : 'Échec de l’upload' })
+          return null
+        }
+      })
+    )
+
+    // Keep the selection order
+    const uploaded = results.filter((u): u is string => Boolean(u))
+    if (uploaded.length) onChange([...imagesRef.current, ...uploaded])
+    // Successful uploads disappear from the progress list, failures stay visible
+    setUploads((prev) => prev.filter((u) => !batch.some((b) => b.id === u.id) || u.error))
+    onBusyChange?.(false)
+  }
+
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= images.length || from === to) return
+    const next = [...images]
+    const [item] = next.splice(from, 1)
+    next.splice(to, 0, item)
+    onChange(next)
+  }
+
+  const remove = (index: number) => onChange(images.filter((_, i) => i !== index))
+
+  const addUrl = () => {
+    const url = urlInput.trim()
+    if (!url) return
+    if (!/^https:\/\/res\.cloudinary\.com\//.test(url)) {
+      setMessage('Seules les URL https://res.cloudinary.com/... sont acceptées')
+      return
+    }
+    if (images.includes(url)) {
+      setMessage('Cette image est déjà dans la liste')
+      return
+    }
+    onChange([...images, url])
+    setUrlInput('')
+    setMessage('')
+  }
+
+  const isFileDrag = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
+
+  return (
+    <div className="space-y-4">
+      {/* Drop zone */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => inputRef.current?.click()}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), inputRef.current?.click())}
+        onDragOver={(e) => {
+          if (!isFileDrag(e)) return
+          e.preventDefault()
+          setIsDragging(true)
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(e) => {
+          if (!isFileDrag(e)) return
+          e.preventDefault()
+          setIsDragging(false)
+          handleFiles(e.dataTransfer.files)
+        }}
+        className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-colors ${
+          isDragging ? 'border-blue-400 bg-blue-500/10' : 'border-white/30 hover:border-white/60 hover:bg-white/5'
+        }`}
+      >
+        <span className="text-4xl" aria-hidden="true">📷</span>
+        <span className="text-white font-semibold">Glisse tes images ici ou clique pour choisir</span>
+        <span className="text-slate-400 text-xs">JPG, PNG, WebP, HEIC… · 10 Mo max par image · plusieurs à la fois</span>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*,.heic,.heif"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files) handleFiles(e.target.files)
+            e.target.value = ''
+          }}
+        />
+      </div>
+
+      {message && <p role="alert" className="text-amber-300 text-sm">{message}</p>}
+
+      {/* Upload progress */}
+      {uploads.length > 0 && (
+        <ul className="space-y-2" aria-live="polite">
+          {uploads.map((u) => (
+            <li key={u.id} className="text-sm">
+              <div className="flex justify-between gap-4 text-slate-300">
+                <span className="truncate">{u.name}</span>
+                {u.error ? (
+                  <button type="button" onClick={() => setUploads((p) => p.filter((x) => x.id !== u.id))} className="text-red-300 shrink-0">
+                    {u.error} ✕
+                  </button>
+                ) : (
+                  <span className="shrink-0">{u.progress}%</span>
+                )}
+              </div>
+              {!u.error && (
+                <div className="h-1.5 mt-1 rounded bg-white/10 overflow-hidden">
+                  <div className="h-full bg-blue-500 transition-all" style={{ width: `${u.progress}%` }} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Current images */}
+      {images.length > 0 && (
+        <>
+          <p className="text-xs text-slate-400">
+            Glisse les images pour changer l&apos;ordre. La <b className="text-slate-200">première</b> est l&apos;image principale
+            (carte du projet, accueil, Google).
+          </p>
+          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {images.map((url, index) => (
+              <li
+                key={url}
+                draggable
+                onDragStart={(e) => {
+                  setDragIndex(index)
+                  e.dataTransfer.effectAllowed = 'move'
+                }}
+                onDragOver={(e) => {
+                  if (dragIndex === null) return
+                  e.preventDefault()
+                }}
+                onDrop={(e) => {
+                  if (dragIndex === null) return
+                  e.preventDefault()
+                  move(dragIndex, index)
+                  setDragIndex(null)
+                }}
+                onDragEnd={() => setDragIndex(null)}
+                className={`relative group rounded-lg overflow-hidden border-2 bg-black/30 cursor-grab active:cursor-grabbing ${
+                  index === 0 ? 'border-yellow-400' : 'border-white/10'
+                } ${dragIndex === index ? 'opacity-40' : ''}`}
+              >
+                <div className="relative aspect-[4/3]">
+                  <Image src={previewUrl(url)} alt={`Image ${index + 1}`} fill sizes="200px" className="object-cover pointer-events-none" />
+                </div>
+
+                {index === 0 && (
+                  <span className="absolute top-1.5 left-1.5 bg-yellow-400 text-slate-900 text-[10px] font-bold uppercase px-2 py-0.5 rounded">
+                    Principale
+                  </span>
+                )}
+
+                <div className="flex items-center justify-between gap-1 p-1.5 bg-slate-900/90">
+                  <div className="flex gap-1">
+                    <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0}
+                      aria-label="Déplacer vers la gauche" className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 text-white disabled:opacity-30">
+                      ←
+                    </button>
+                    <button type="button" onClick={() => move(index, index + 1)} disabled={index === images.length - 1}
+                      aria-label="Déplacer vers la droite" className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 text-white disabled:opacity-30">
+                      →
+                    </button>
+                    {index !== 0 && (
+                      <button type="button" onClick={() => move(index, 0)}
+                        aria-label="Définir comme image principale" title="Définir comme image principale"
+                        className="w-8 h-8 rounded bg-white/10 hover:bg-yellow-400 hover:text-slate-900 text-white">
+                        ★
+                      </button>
+                    )}
+                  </div>
+                  <button type="button" onClick={() => remove(index)}
+                    aria-label="Retirer cette image" className="w-8 h-8 rounded bg-red-600/80 hover:bg-red-600 text-white">
+                    ✕
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {/* Fallback: paste a Cloudinary URL */}
+      <details className="text-sm text-slate-400">
+        <summary className="cursor-pointer select-none">Ajouter une image par URL Cloudinary</summary>
+        <div className="flex gap-2 mt-2">
+          <input
+            type="url"
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addUrl())}
+            placeholder="https://res.cloudinary.com/..."
+            className="flex-1 min-w-0 p-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button type="button" onClick={addUrl} className="px-4 rounded-xl bg-white/20 hover:bg-white/30 text-white font-semibold">
+            Ajouter
+          </button>
+        </div>
+      </details>
+
+      {isUploading && <p className="text-xs text-blue-300">Upload en cours… attends la fin avant d&apos;enregistrer.</p>}
+    </div>
+  )
+}

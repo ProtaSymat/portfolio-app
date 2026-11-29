@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { Project } from '@prisma/client'
 import AdminHeader from './AdminHeader'
+import ImageUploader from './ImageUploader'
 
 const inputClass =
   'w-full p-3 sm:p-4 bg-white/10 border border-white/20 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500'
@@ -25,14 +26,16 @@ export default function ProjectForm({ project }: { project?: Project }) {
   const isEdit = Boolean(project)
   const [slugTouched, setSlugTouched] = useState(isEdit)
   const [isSaving, setIsSaving] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
   const [error, setError] = useState('')
   const [formData, setFormData] = useState({
     title: project?.title ?? '',
     slug: project?.slug ?? '',
     description: project?.description ?? '',
     techStack: project?.techStack.join(', ') ?? '',
-    images: project?.images.join('\n') ?? '',
-    thumbnail: project?.thumbnail ?? '',
+    images: project?.thumbnail && !project.images.includes(project.thumbnail)
+      ? [project.thumbnail, ...project.images]
+      : (project?.images ?? []),
     githubUrl: project?.githubUrl ?? '',
     liveUrl: project?.liveUrl ?? '',
     category: project?.category ?? 'personal',
@@ -49,6 +52,7 @@ export default function ProjectForm({ project }: { project?: Project }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isUploading) return
     setError('')
     setIsSaving(true)
 
@@ -59,7 +63,7 @@ export default function ProjectForm({ project }: { project?: Project }) {
         body: JSON.stringify({
           ...formData,
           techStack: formData.techStack.split(',').map((t) => t.trim()).filter(Boolean),
-          images: formData.images.split(/\r?\n/).map((i) => i.trim()).filter(Boolean),
+          thumbnail: null, // the cover is now simply the first image
         }),
       })
       const data = await res.json().catch(() => null)
@@ -152,22 +156,12 @@ export default function ProjectForm({ project }: { project?: Project }) {
             </div>
 
             <div>
-              <label htmlFor="images" className={labelClass}>
-                Images <span className="text-slate-500 text-xs">(une URL par ligne, la 1re = image principale)</span>
-              </label>
-              <textarea id="images" value={formData.images}
-                onChange={(e) => update('images', e.target.value)}
-                rows={4} className={`${inputClass} resize-y font-mono text-sm`}
-                placeholder={'https://res.cloudinary.com/.../image1.jpg\nhttps://res.cloudinary.com/.../image2.jpg'} />
-            </div>
-
-            <div>
-              <label htmlFor="thumbnail" className={labelClass}>
-                Miniature <span className="text-slate-500 text-xs">(optionnel, sinon 1re image)</span>
-              </label>
-              <input id="thumbnail" type="url" value={formData.thumbnail}
-                onChange={(e) => update('thumbnail', e.target.value)}
-                className={inputClass} placeholder="https://res.cloudinary.com/..." />
+              <p className={labelClass}>Images</p>
+              <ImageUploader
+                images={formData.images}
+                onChange={(images) => update('images', images)}
+                onBusyChange={setIsUploading}
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -199,9 +193,9 @@ export default function ProjectForm({ project }: { project?: Project }) {
                 className="flex-1 text-center bg-gray-600 hover:bg-gray-700 text-white font-bold py-4 px-8 rounded-2xl text-lg transition-all">
                 Annuler
               </Link>
-              <button type="submit" disabled={isSaving}
+              <button type="submit" disabled={isSaving || isUploading}
                 className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-4 px-8 rounded-2xl text-lg transition-all disabled:opacity-60">
-                {isSaving ? 'Enregistrement…' : isEdit ? 'Sauvegarder' : 'Ajouter le projet'}
+                {isUploading ? 'Upload en cours…' : isSaving ? 'Enregistrement…' : isEdit ? 'Sauvegarder' : 'Ajouter le projet'}
               </button>
             </div>
           </form>

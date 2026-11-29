@@ -31,6 +31,18 @@ function isHttpUrl(value: string) {
   }
 }
 
+// Must match images.remotePatterns in next.config.ts (next/image refuses other hosts)
+const ALLOWED_IMAGE_HOSTS = ['res.cloudinary.com']
+
+function isAllowedImageUrl(value: string) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && ALLOWED_IMAGE_HOSTS.includes(url.hostname)
+  } catch {
+    return false
+  }
+}
+
 function toList(value: unknown, separator: RegExp): string[] {
   if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean)
   if (typeof value === 'string') return value.split(separator).map((v) => v.trim()).filter(Boolean)
@@ -68,11 +80,16 @@ export function parseProjectInput(body: unknown): Result {
   // One URL per line (Cloudinary URLs contain commas, e.g. w_800,c_fill)
   const images = toList(b.images, /\r?\n/)
   if (images.length > 20) return { ok: false, error: '20 images max' }
-  const badImage = images.find((u) => !isHttpUrl(u))
-  if (badImage) return { ok: false, error: `URL d'image invalide : ${badImage.slice(0, 80)}` }
+  const badImage = images.find((u) => !isAllowedImageUrl(u))
+  if (badImage) {
+    return { ok: false, error: `Image refusée (seules les URL https://res.cloudinary.com sont acceptées) : ${badImage.slice(0, 80)}` }
+  }
 
   const thumbnail = optionalUrl(b.thumbnail, 'Thumbnail')
   if ('error' in thumbnail) return { ok: false, error: thumbnail.error }
+  if (thumbnail.value && !isAllowedImageUrl(thumbnail.value)) {
+    return { ok: false, error: 'Miniature refusée (seules les URL https://res.cloudinary.com sont acceptées)' }
+  }
   const githubUrl = optionalUrl(b.githubUrl, 'GitHub')
   if ('error' in githubUrl) return { ok: false, error: githubUrl.error }
   const liveUrl = optionalUrl(b.liveUrl, 'Live demo')
