@@ -1,16 +1,38 @@
-export const dynamic = 'force-dynamic'
-import { prisma } from '@/lib/prisma'
+import type { Metadata } from 'next'
 import HomeClient from '@/components/HomeClient'
+import JsonLd from '@/components/JsonLd'
+import { getCover, getHighlightedProjects } from '@/lib/projects'
+import { homeSchema } from '@/lib/structured-data'
+import { siteConfig } from '@/lib/site'
+import { socialMetadata } from '@/lib/metadata'
+
+// Static page, refreshed every hour and instantly after any admin change (revalidatePath)
+export const revalidate = 3600
+
+export const metadata: Metadata = {
+  title: { absolute: siteConfig.title },
+  description: siteConfig.description,
+  ...socialMetadata({
+    title: siteConfig.title,
+    description: siteConfig.description,
+    path: '/',
+    type: 'profile',
+    extraOpenGraph: { firstName: siteConfig.givenName, lastName: siteConfig.familyName },
+  }),
+}
 
 export default async function Home() {
-  const highlights = await prisma.project.findMany({
-    where: { highlight: true },
-    select: { images: true, slug: true, title: true }
+  const highlights = await getHighlightedProjects()
+
+  const highlightImages = highlights.flatMap((p) => {
+    const src = getCover(p)
+    return src ? [{ src, slug: p.slug, title: p.title }] : []
   })
 
-  const highlightImages = highlights
-  .filter((p: any) => p.images.length > 0)
-  .map((p: any) => ({ src: p.images[0], slug: p.slug, title: p.title }))
-
-  return <HomeClient highlightImages={highlightImages} />
+  return (
+    <>
+      <JsonLd data={homeSchema(highlights)} />
+      <HomeClient highlightImages={highlightImages} />
+    </>
+  )
 }

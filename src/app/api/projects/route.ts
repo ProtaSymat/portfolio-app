@@ -1,53 +1,29 @@
+import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { NextResponse } from 'next/server'
+import { unauthorized, verifyAdmin } from '@/lib/auth'
+import { parseProjectInput, prismaErrorResponse, revalidatePublicPages } from '@/lib/project-input'
+import { getProjectList } from '@/lib/projects'
 
 export async function GET() {
   try {
-    const projects = await prisma.project.findMany({
-      orderBy: { createdAt: 'desc' }
-    })
-    return NextResponse.json(projects)
+    return NextResponse.json(await getProjectList())
   } catch (error) {
-    return NextResponse.json({ error: 'Erreur projects' }, { status: 500 })
+    return prismaErrorResponse(error, 'GET /api/projects')
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  if (!verifyAdmin(request)) return unauthorized()
+
+  const body = await request.json().catch(() => null)
+  const parsed = parseProjectInput(body)
+  if (!parsed.ok) return NextResponse.json({ success: false, error: parsed.error }, { status: 400 })
+
   try {
-    const body = await request.json()
-    
-    const techStack = typeof body.techStack === 'string' 
-      ? body.techStack.split(',').map((t: string) => t.trim()).filter(Boolean)
-      : body.techStack || []
-
-    const images = Array.isArray(body.images) 
-      ? body.images.filter(Boolean) 
-      : []
-
-    const project = await prisma.project.create({
-      data: {
-        title: body.title,
-        slug: body.slug,
-        description: body.description,
-        techStack,
-        images,
-        githubUrl: body.githubUrl || null,
-        thumbnail: body.thumbnail || null,
-        category: body.category || 'personal',
-        highlight: body.highlight || false,
-      }
-    })
-
-    return NextResponse.json({ 
-      success: true, 
-      project 
-    }, { status: 201 })
-    
-  } catch (error: any) {
-    console.error('API Error:', error)
-    return NextResponse.json({ 
-      success: false, 
-      error: error.message || 'Erreur création projet' 
-    }, { status: 500 })
+    const project = await prisma.project.create({ data: parsed.data })
+    revalidatePublicPages()
+    return NextResponse.json({ success: true, project }, { status: 201 })
+  } catch (error) {
+    return prismaErrorResponse(error, 'POST /api/projects')
   }
 }

@@ -1,51 +1,61 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+
+const formatter = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'Europe/Paris',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+})
 
 export default function ParisClock() {
-  const [parisTime, setParisTime] = useState('XX:XX:XX')
-  const [isHovered, setIsHovered] = useState(false)
-  const hour = parseInt(parisTime.split(':')[0])
-  const isLate = hour >= 20 || hour < 8 
-  
+  const [parisTime, setParisTime] = useState('--:--:--')
+  const [isOpen, setIsOpen] = useState(false)
+  const hour = parseInt(parisTime.split(':')[0], 10)
+  const isLate = !Number.isNaN(hour) && (hour >= 20 || hour < 8)
+
   useEffect(() => {
-    const updateTime = () => {
-      try {
-        const now = new Date()
-        const parisTime = new Intl.DateTimeFormat('fr-FR', {
-          timeZone: 'Europe/Paris',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false
-        }).format(now)
-        setParisTime(parisTime)
-      } catch (error) {
-        setParisTime('XX:XX:XX')
-      }
+    const updateTime = () => setParisTime(formatter.format(new Date()))
+    const first = window.setTimeout(updateTime, 0)
+    const interval = window.setInterval(updateTime, 1000)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(interval)
     }
-
-    updateTime()
-    const interval = setInterval(updateTime, 1000)
-
-    return () => clearInterval(interval)
   }, [])
 
   return (
     <div className="absolute top-6 right-8 z-40 md:top-12">
-      <div className="bg-primary px-4 py-2 text-white font-mono text-lg font-semibold tracking-wider" onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}>
-        {isHovered && (
-          <div className="absolute top-full mt-4 left-1/2 -translate-x-1/2 bg-primary text-white text-sm px-3 py-2 rounded whitespace-nowrap shadow-lg" style={{ animation: 'float-circular 9s ease-in-out infinite' }}>
-            <span className={`inline-block w-2 h-2 mr-2 rounded-full ${isLate ? 'bg-red-500' : 'bg-green-500'}`}></span>
-{isLate ? 'Shall we catch up later? 🕺😴' : 'Free to chat 😎'}
-          </div>
+      <button
+        type="button"
+        className="relative bg-primary px-4 py-2 text-white font-mono text-lg font-semibold tracking-wider"
+        onMouseEnter={() => setIsOpen(true)}
+        onMouseLeave={() => setIsOpen(false)}
+        onFocus={() => setIsOpen(true)}
+        onBlur={() => setIsOpen(false)}
+        onClick={() => setIsOpen((v) => !v)}
+        aria-label={`Current time in Paris: ${parisTime}`}
+        aria-expanded={isOpen}
+      >
+        {isOpen && (
+          <span
+            role="status"
+            className="absolute top-full mt-4 left-1/2 -translate-x-1/2 bg-primary text-white text-sm px-3 py-2 rounded whitespace-nowrap shadow-lg font-sans"
+            style={{ animation: 'float-circular 9s ease-in-out infinite' }}
+          >
+            <span className={`inline-block w-2 h-2 mr-2 rounded-full ${isLate ? 'bg-red-500' : 'bg-green-500'}`} />
+            {isLate ? 'Shall we catch up later? 🕺😴' : 'Free to chat 😎'}
+          </span>
         )}
 
-        <div className="flex items-center">
+        <span className="flex items-center">
           <span className="text-xs tracking-widest">PARIS</span>
-          <span className="ml-2">{parisTime}</span>
-        </div>
-      </div>
+          <time className="ml-2 tabular-nums" suppressHydrationWarning>
+            {parisTime}
+          </time>
+        </span>
+      </button>
     </div>
   )
 }

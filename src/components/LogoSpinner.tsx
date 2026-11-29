@@ -1,116 +1,149 @@
 'use client'
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import Image from 'next/image'
+
+const MAX_PROGRESS = 2000
+const UNLOCK_ROTATION = 720
+const TOUCH_MULTIPLIER = 4
+const KEY_STEPS: Record<string, number> = {
+  ArrowDown: 250,
+  PageDown: 600,
+  ' ': 600,
+  End: MAX_PROGRESS,
+  ArrowUp: -250,
+  PageUp: -600,
+  Home: -MAX_PROGRESS,
+}
+
+const noopSubscribe = () => () => {}
+
+/** Skip the "spin to enter" gate for deep links, restored scroll positions and reduced motion. */
+function shouldSkipGate() {
+  return (
+    window.location.hash !== '' ||
+    window.location.search !== '' ||
+    window.scrollY > 0 ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
 
 export default function LogoSpinner({ onUnlock }: { onUnlock?: () => void }) {
-  const [rotation, setRotation] = useState(0);
-  const [isUnlocked, setIsUnlocked] = useState(false);
-  const [isInView, setIsInView] = useState(false);
-  const [continuousRotation, setContinuousRotation] = useState(720);
-  const [shouldBlock, setShouldBlock] = useState(true);
-  const accumulatedScroll = useRef(0);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const skipGate = useSyncExternalStore(noopSubscribe, shouldSkipGate, () => false)
+  const [gateDone, setGateDone] = useState(false)
+  const unlocked = skipGate || gateDone
+  const logoRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const hasAnchor = window.location.hash !== '';
-    const hasParams = window.location.search !== '';
-    
-    if (hasAnchor || hasParams) {
-      setShouldBlock(false);
-      setIsUnlocked(true);
-      onUnlock?.();
-    }
-  }, []);
+    if (unlocked) onUnlock?.()
+  }, [unlocked, onUnlock])
 
+  // Gate: lock the page and turn wheel / touch / keyboard input into logo rotation
   useEffect(() => {
-    const handleWheel = (e: WheelEvent) => {
-      if (isInView && shouldBlock) {
-        if (!isUnlocked) {
-          e.preventDefault();
+    if (unlocked) return
+    const root = document.documentElement
+    let progress = 0
+    let done = false
+    let touchY: number | null = null
+    let timeout: number | undefined
 
-          accumulatedScroll.current += e.deltaY;
-          const maxScroll = 2000;
-          const progress = Math.min(Math.max(accumulatedScroll.current, 0), maxScroll);
-          const rotationDegrees = (progress / maxScroll) * 720;
-
-          setRotation(rotationDegrees);
-
-          if (progress >= maxScroll) {
-            setTimeout(() => {
-              setIsUnlocked(true);
-              setContinuousRotation(720);
-              onUnlock?.();
-            }, 300);
-          }
-        }
-        else {
-          const scrollSpeed = 0.5;
-          setContinuousRotation(prev => prev + (e.deltaY * scrollSpeed));
-        }
+    const apply = (delta: number) => {
+      if (done) return
+      progress = Math.min(Math.max(progress + delta, 0), MAX_PROGRESS)
+      if (logoRef.current) {
+        logoRef.current.style.transform = `rotate(${(progress / MAX_PROGRESS) * UNLOCK_ROTATION}deg)`
       }
-    };
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsInView(entry.isIntersecting);
-      },
-      {
-        threshold: 0.5,
+      if (progress >= MAX_PROGRESS) {
+        done = true
+        timeout = window.setTimeout(() => setGateDone(true), 300)
       }
-    );
-
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
     }
 
-    if (!isUnlocked && isInView && shouldBlock) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('wheel', handleWheel, { passive: false });
-    } else {
-      document.body.style.overflow = 'auto';
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      apply(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY)
     }
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0]?.clientY ?? null
+    }
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchY === null || e.touches.length > 1) return
+      e.preventDefault()
+      const y = e.touches[0].clientY
+      apply((touchY - y) * TOUCH_MULTIPLIER)
+      touchY = y
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, button, [contenteditable="true"]')) return
+      const step = KEY_STEPS[e.key]
+      if (step === undefined) return
+      e.preventDefault()
+      apply(step)
+    }
+
+    root.style.overflow = 'hidden'
+    window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('keydown', onKeyDown)
 
     return () => {
-      document.body.style.overflow = 'auto';
-      window.removeEventListener('wheel', handleWheel);
-      if (containerRef.current) {
-        observer.unobserve(containerRef.current);
-      }
-    };
-  }, [isUnlocked, isInView, shouldBlock]);
-
-  useEffect(() => {
-    if (isUnlocked) {
-      document.body.style.overflow = 'auto';
+      root.style.overflow = ''
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('keydown', onKeyDown)
+      window.clearTimeout(timeout)
     }
-  }, [isUnlocked]);
+  }, [unlocked])
+
+  // Once unlocked: the logo keeps turning with the page scroll (works with any input)
+  useEffect(() => {
+    const logo = logoRef.current
+    if (!unlocked || !logo) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      logo.style.transform = ''
+      return
+    }
+    let frame = 0
+    const update = () => {
+      frame = 0
+      logo.style.transform = `rotate(${UNLOCK_ROTATION + window.scrollY * 0.5}deg)`
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [unlocked])
 
   return (
-    <div ref={containerRef} className="flex md:flex-row flex-col justify-center items-center md:gap-20">
-      <div className="relative">
-        <div
-          className="w-50 h-50 flex items-center justify-center"
-          style={{
-            transform: `rotate(${isUnlocked ? continuousRotation : rotation}deg)`,
-            transition: 'transform 0.1s ease-out'
-          }}
-        >
-          <img src="/logo.svg" alt="Mathys" className="md:max-w-50 md:max-h-50 max-w-35 max-h-35 object-contain" />
-        </div>
+    <div className="flex md:flex-row flex-col justify-center items-center md:gap-20">
+      <div
+        ref={logoRef}
+        className="w-50 h-50 flex items-center justify-center will-change-transform"
+        style={{ transition: 'transform 0.1s ease-out' }}
+      >
+        <Image
+          src="/logo.svg"
+          alt="Mathys Girault logo"
+          width={200}
+          height={200}
+          loading="eager"
+          fetchPriority="high"
+          className="md:max-w-50 md:max-h-50 max-w-35 max-h-35 object-contain"
+        />
       </div>
 
-      <div className="text-left">
-        <h1 className="md:text-7xl text-5xl font-black font-neue">
-          Mathys<br />Girault
-        </h1>
-      </div>
-
-      {!isUnlocked && rotation < 100 && (
-        <div className="absolute bottom-8">
-          <div className="w-10 h-10 rounded-full flex justify-center">
-            <div className="w-2 h-2 rounded-full" />
-          </div>
-        </div>
-      )}
+      <h1 className="md:text-7xl text-5xl font-black font-neue">
+        Mathys
+        <br />
+        Girault
+      </h1>
     </div>
-  );
+  )
 }

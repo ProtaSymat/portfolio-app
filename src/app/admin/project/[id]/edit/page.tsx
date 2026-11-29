@@ -1,37 +1,19 @@
-export const dynamic = 'force-dynamic'
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
-import jwt from 'jsonwebtoken'
+import { notFound } from 'next/navigation'
+import { requireAdminPage } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import EditProjectForm from '@/components/EditProjectForm'
+import { parseId } from '@/lib/project-input'
+import ProjectForm from '@/components/ProjectForm'
 
-export default async function EditProjectPage({ 
-  params 
-}: { 
-  params: Promise<{ id: string }> 
-}) {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_token')?.value
+export const dynamic = 'force-dynamic'
 
-  if (!token) {
-    redirect('/admin/login')
-  }
+export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage()
 
-  try {
-    jwt.verify(token, process.env.JWT_SECRET!)
-  } catch {
-    redirect('/admin/login')
-  }
+  const id = parseId((await params).id)
+  if (id === null) notFound()
 
-  const { id } = await params
+  const project = await prisma.project.findUnique({ where: { id } })
+  if (!project) notFound()
 
-  const project = await prisma.project.findUnique({
-  where: { id: parseInt(id) }
-})
-
-  if (!project) {
-    redirect('/admin/dashboard')
-  }
-
-  return <EditProjectForm project={project} />
+  return <ProjectForm project={project} />
 }

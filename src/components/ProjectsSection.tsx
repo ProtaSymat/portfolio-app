@@ -1,141 +1,144 @@
 'use client'
-import { useRef, useEffect, useState } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { RefObject } from 'react'
+import { useMediaQuery } from '@/lib/use-media-query'
 
-interface FloatingImageProps {
+type Config = { taille: number; vitesse: number; amplitudeX: number; amplitudeY: number; inclinaison: number }
+
+interface FloatingImageProps extends Config {
   src: string
   slug: string
   title: string
-  taille: number
-  vitesse: number
-  amplitudeX: number
-  amplitudeY: number
-  inclinaison: number
   textRef: RefObject<HTMLHeadingElement | null>
+  activeRef: RefObject<boolean>
+  index: number
 }
 
 function FloatingImage({
-  src, slug, title, taille,
-  vitesse, amplitudeX, amplitudeY,
-  inclinaison, textRef
+  src, slug, title, taille, vitesse, amplitudeX, amplitudeY, inclinaison, textRef, activeRef, index,
 }: FloatingImageProps) {
-  const divRef = useRef<HTMLDivElement>(null)
-  const frameRef = useRef<number>(0)
-  const startRef = useRef<number | null>(null)
-
-  const animate = (timestamp: number) => {
-    if (!startRef.current) startRef.current = timestamp
-    const t = (timestamp - startRef.current) / vitesse
-
-    const angle = t * Math.PI * 2
-    const scale = 1 / (1 + Math.sin(angle) ** 2)
-    const xBrut = amplitudeX * Math.cos(angle) * scale
-    const yBrut = amplitudeY * Math.sin(angle) * Math.cos(angle) * scale
-
-    const θ = inclinaison * (Math.PI / 180)
-    const x = xBrut * Math.cos(θ) - yBrut * Math.sin(θ)
-    const y = xBrut * Math.sin(θ) + yBrut * Math.cos(θ)
-
-    const distanceCentre = Math.sqrt(x ** 2 + y ** 2)
-    const textHalfWidth = textRef.current ? textRef.current.offsetWidth / 2 : 200
-    const tourPair = Math.floor(t) % 2 === 0
-    const isBehind = tourPair && distanceCentre < textHalfWidth
-
-    if (divRef.current) {
-      divRef.current.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`
-      divRef.current.style.zIndex = isBehind ? '4' : '15'
-      divRef.current.style.boxShadow = isBehind ? 'none' : '0 8px 32px rgba(0,0,0,0.3)'
-    }
-
-    frameRef.current = requestAnimationFrame(animate)
-  }
+  const linkRef = useRef<HTMLAnchorElement>(null)
 
   useEffect(() => {
-    frameRef.current = requestAnimationFrame(animate)
-    return () => cancelAnimationFrame(frameRef.current)
-  }, [amplitudeX, amplitudeY, vitesse, inclinaison, taille])
+    const el = linkRef.current
+    if (!el) return
+    const theta = inclinaison * (Math.PI / 180)
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let frame = 0
+    let elapsed = index * 0.37 * vitesse // phase offset so images never stack
+    let last: number | null = null
+    let wasBehind: boolean | null = null
+
+    const place = (t: number) => {
+      const angle = t * Math.PI * 2
+      const scale = 1 / (1 + Math.sin(angle) ** 2)
+      const xBrut = amplitudeX * Math.cos(angle) * scale
+      const yBrut = amplitudeY * Math.sin(angle) * Math.cos(angle) * scale
+      const x = xBrut * Math.cos(theta) - yBrut * Math.sin(theta)
+      const y = xBrut * Math.sin(theta) + yBrut * Math.cos(theta)
+
+      const textHalfWidth = textRef.current ? textRef.current.offsetWidth / 2 : 200
+      const isBehind = Math.floor(t) % 2 === 0 && Math.hypot(x, y) < textHalfWidth
+
+      el.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), 0)`
+      if (isBehind !== wasBehind) {
+        // Only touch z-index / shadow when it changes (avoids a repaint every frame)
+        el.style.zIndex = isBehind ? '4' : '15'
+        el.style.boxShadow = isBehind ? 'none' : '0 8px 32px rgba(0,0,0,0.3)'
+        wasBehind = isBehind
+      }
+    }
+
+    if (reduceMotion) {
+      place(elapsed / vitesse + 0.1)
+      return
+    }
+
+    const tick = (timestamp: number) => {
+      if (last !== null && activeRef.current) elapsed += timestamp - last
+      last = timestamp
+      if (activeRef.current) place(elapsed / vitesse)
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [amplitudeX, amplitudeY, vitesse, inclinaison, taille, index, textRef, activeRef])
 
   return (
-    <div
-      ref={divRef}
-      style={{
-        position: 'absolute',
-        top: '50%',
-        left: '50%',
-        width: `${taille}px`,
-        height: `${taille}px`,
-        cursor: 'pointer',
-        overflow: 'hidden',
-      }}
+    <Link
+      ref={linkRef}
+      href={`/projects/${slug}`}
+      aria-label={`See project: ${title}`}
+      className="absolute top-1/2 left-1/2 overflow-hidden will-change-transform focus-visible:outline-4"
+      style={{ width: taille, height: taille, transform: 'translate(-50%, -50%)' }}
     >
-      <img
-        src={src}
-        alt={title}
-        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-      />
-    </div>
+      <Image src={src} alt={title} fill sizes={`${taille}px`} className="object-cover" />
+    </Link>
   )
 }
 
-interface Props {
-  images: { src: string; slug: string; title: string }[]
-}
-
-const configsDesktop = [
+const configsDesktop: Config[] = [
   { taille: 220, vitesse: 32000, amplitudeX: 500, amplitudeY: 450, inclinaison: 0 },
   { taille: 180, vitesse: 21000, amplitudeX: 420, amplitudeY: 380, inclinaison: 30 },
   { taille: 160, vitesse: 44000, amplitudeX: 460, amplitudeY: 410, inclinaison: -42 },
 ]
 
-const configsMobile = [
-  { taille: 120, vitesse: 32000, amplitudeX: 200, amplitudeY: 180, inclinaison: 0 },
-  { taille: 100, vitesse: 21000, amplitudeX: 170, amplitudeY: 150, inclinaison: 30 },
-  { taille: 90,  vitesse: 44000, amplitudeX: 185, amplitudeY: 165, inclinaison: -42 },
+// Kept inside a ~375px wide screen (half width ≈ 187px minus half the image)
+const configsMobile: Config[] = [
+  { taille: 100, vitesse: 32000, amplitudeX: 125, amplitudeY: 170, inclinaison: 0 },
+  { taille: 85, vitesse: 21000, amplitudeX: 120, amplitudeY: 150, inclinaison: 30 },
+  { taille: 75, vitesse: 44000, amplitudeX: 130, amplitudeY: 160, inclinaison: -42 },
 ]
+
+interface Props {
+  images: { src: string; slug: string; title: string }[]
+}
 
 export default function ProjectsSection({ images }: Props) {
   const textRef = useRef<HTMLHeadingElement>(null)
-  const [isLg, setIsLg] = useState(true)
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)')
-    setIsLg(mq.matches)
-    const handler = (e: MediaQueryListEvent) => setIsLg(e.matches)
-    mq.addEventListener('change', handler)
-    return () => mq.removeEventListener('change', handler)
-  }, [])
-
+  const sectionRef = useRef<HTMLElement>(null)
+  const activeRef = useRef(false)
+  const isLg = useMediaQuery('(min-width: 1024px)', true)
   const configs = isLg ? configsDesktop : configsMobile
 
-  const titleStyle = {
-    fontSize: 'clamp(48px, 8vw, 96px)',
-    fontWeight: 900,
-    margin: 0,
-    letterSpacing: '-2px',
-    lineHeight: 1.1,
-    textAlign: 'center' as const,
-    userSelect: 'none' as const,
-  }
+  // Pause the animation loops while the section is off-screen
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section) return
+    const observer = new IntersectionObserver(([entry]) => {
+      activeRef.current = entry.isIntersecting
+    })
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <section
+      ref={sectionRef}
       id="projects-section"
-      className="lg:min-h-screen py-30 lg:py-0"
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}
+      aria-labelledby="projects-title"
+      className="lg:min-h-screen py-30 lg:py-0 flex items-center justify-center relative overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto px-6" style={{ textAlign: 'center' }}>
+      <div className="max-w-7xl mx-auto px-6 text-center">
         <motion.div
           initial={{ opacity: 0, y: 50 }}
           whileInView={{ opacity: 1, y: 0 }}
-          style={{ position: 'relative', display: 'inline-block' }}
+          viewport={{ once: true }}
+          className="relative inline-block"
         >
           <h2
+            id="projects-title"
             ref={textRef}
-            className="font-akira text-primary text-5xl md:text-7xl font-black"
-            style={{ ...titleStyle, position: 'relative', zIndex: 5 }}
+            className="font-akira text-primary font-black text-center select-none relative z-[5]"
+            style={{ fontSize: 'clamp(48px, 8vw, 96px)', margin: 0, letterSpacing: '-2px', lineHeight: 1.1 }}
           >
-            <a href="/projects" target='_blank'>My<br />Projects</a>
+            <Link href="/projects">
+              My
+              <br />
+              Projects
+            </Link>
           </h2>
 
           {images.slice(0, 3).map((img, i) => (
@@ -143,10 +146,11 @@ export default function ProjectsSection({ images }: Props) {
               key={img.slug}
               {...img}
               {...configs[i]}
+              index={i}
               textRef={textRef}
+              activeRef={activeRef}
             />
           ))}
-
         </motion.div>
       </div>
     </section>
