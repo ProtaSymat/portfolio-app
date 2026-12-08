@@ -30,6 +30,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
+  experimental: {
+    // Injecte la CSS dans le HTML : supprime la requête CSS bloquante et raccourcit la chaîne critique (prod uniquement).
+    inlineCss: true,
+  },
   images: {
     remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
     formats: ['image/avif', 'image/webp'],
@@ -55,4 +59,11 @@ export default withSentryConfig(nextConfig, {
   tunnelRoute: '/monitoring',
   sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
   telemetry: false,
+  // Retire du bundle client le code Sentry inutilisé (logs de debug, Session Replay non activé).
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+    excludeReplayWorker: true,
+  },
 })

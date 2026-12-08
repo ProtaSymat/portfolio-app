@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { useI18n } from '@/i18n/client'
 
 const PERIOD = 26
@@ -151,7 +151,7 @@ export default function ProjectsSection({ images }: Props) {
       className="lg:min-h-screen py-40 lg:py-0 flex items-center justify-center relative overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-6 text-center">
-        <motion.div
+        <m.div
           ref={stageRef}
           initial={{ opacity: 0, y: 50 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -202,7 +202,7 @@ export default function ProjectsSection({ images }: Props) {
               </span>
             </Link>
           ))}
-        </motion.div>
+        </m.div>
       </div>
     </section>
   )
