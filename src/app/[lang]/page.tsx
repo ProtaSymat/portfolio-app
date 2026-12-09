@@ -7,7 +7,8 @@ import { homeSchema } from '@/lib/structured-data'
 import { siteConfig } from '@/lib/site'
 import { socialMetadata } from '@/lib/metadata'
 import { isLocale } from '@/i18n/config'
-import { getDictionary } from '@/i18n/dictionaries'
+import { getServerDictionary } from '@/lib/site-texts'
+import { getSkillGroups, getSkillNames } from '@/lib/skills'
 
 export const revalidate = 3600
 
@@ -16,7 +17,7 @@ type Props = { params: Promise<{ lang: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params
   if (!isLocale(lang)) return {}
-  const dict = getDictionary(lang)
+  const dict = await getServerDictionary(lang)
   return {
     title: { absolute: dict.meta.homeTitle },
     description: dict.meta.homeDescription,
@@ -35,7 +36,12 @@ export default async function Home({ params }: Props) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
 
-  const highlights = await getHighlightedProjects()
+  const [highlights, skillGroups, skills, dict] = await Promise.all([
+    getHighlightedProjects(),
+    getSkillGroups(lang),
+    getSkillNames(),
+    getServerDictionary(lang),
+  ])
   const highlightImages = highlights.flatMap((p) => {
     const src = getCover(p)
     const title = localizedTitle(p, lang)
@@ -44,8 +50,8 @@ export default async function Home({ params }: Props) {
 
   return (
     <>
-      <JsonLd data={homeSchema(lang, highlights)} />
-      <HomeClient highlightImages={highlightImages} />
+      <JsonLd data={homeSchema(lang, { dict, skills }, highlights)} />
+      <HomeClient highlightImages={highlightImages} skillGroups={skillGroups} />
     </>
   )
 }

@@ -3,12 +3,12 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-export default function DeleteButton({ projectId }: { projectId: number }) {
+export default function DeleteButton({ projectId, title }: { projectId: number; title: string }) {
   const router = useRouter()
   const [isDeleting, setIsDeleting] = useState(false)
 
   const handleDelete = async () => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer ce projet ?')) return
+    if (!confirm(`Supprimer définitivement « ${title} » ? Cette action est irréversible.`)) return
 
     setIsDeleting(true)
     try {
@@ -27,9 +27,10 @@ export default function DeleteButton({ projectId }: { projectId: number }) {
 
   return (
     <button
+      type="button"
       onClick={handleDelete}
       disabled={isDeleting}
-      className="flex-1 text-center py-3 px-4 bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-60"
+      className="px-3 py-2 text-red-300 border border-red-500/40 hover:bg-red-600 hover:text-white hover:border-red-600 transition-colors disabled:opacity-60"
     >
       {isDeleting ? 'Suppression…' : 'Supprimer'}
     </button>

@@ -53,6 +53,28 @@ export async function PUT(request: NextRequest, { params }: Context) {
   }
 }
 
+export async function PATCH(request: NextRequest, { params }: Context) {
+  if (!verifyAdmin(request)) return unauthorized()
+  const id = parseId((await params).id)
+  if (id === null) return invalidId()
+
+  const body = await request.json().catch(() => null)
+  const data: { published?: boolean; highlight?: boolean } = {}
+  if (typeof body?.published === 'boolean') data.published = body.published
+  if (typeof body?.highlight === 'boolean') data.highlight = body.highlight
+  if (Object.keys(data).length === 0) {
+    return NextResponse.json({ success: false, error: 'Rien à modifier' }, { status: 400 })
+  }
+
+  try {
+    await prisma.project.update({ where: { id }, data, select: { id: true } })
+    revalidatePublicPages()
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    return prismaErrorResponse(error, 'PATCH /api/projects/[id]')
+  }
+}
+
 export async function DELETE(request: NextRequest, { params }: Context) {
   if (!verifyAdmin(request)) return unauthorized()
   const id = parseId((await params).id)

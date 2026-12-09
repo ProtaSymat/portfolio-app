@@ -6,7 +6,7 @@ import '../globals.css'
 import { fontVariables } from '../fonts'
 import { I18nProvider } from '@/i18n/client'
 import { isLocale, locales } from '@/i18n/config'
-import { getDictionary } from '@/i18n/dictionaries'
+import { getServerDictionary, getTextOverrides } from '@/lib/site-texts'
 import { baseMetadata } from '@/lib/metadata'
 import RouteTransition from '@/components/RouteTransition'
 import CustomCursor from '@/components/CustomCursor'
@@ -22,18 +22,19 @@ type Props = { children: React.ReactNode; params: Promise<{ lang: string }> }
 export async function generateMetadata({ params }: Omit<Props, 'children'>): Promise<Metadata> {
   const { lang } = await params
   if (!isLocale(lang)) return {}
-  const dict = getDictionary(lang)
+  const dict = await getServerDictionary(lang)
   return baseMetadata(lang, dict.meta.homeTitle, dict.meta.homeDescription)
 }
 
 export default async function LocaleLayout({ children, params }: Props) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
+  const overrides = await getTextOverrides(lang)
 
   return (
     <html lang={lang} className={fontVariables} data-scroll-behavior="smooth">
       <body className="font-sans antialiased">
-        <I18nProvider locale={lang}>
+        <I18nProvider locale={lang} overrides={overrides}>
           {children}
           <RouteTransition />
           <CustomCursor />

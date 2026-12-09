@@ -1,14 +1,15 @@
 import 'server-only'
 import type { Project } from '@/generated/prisma/client'
-import { PERSON_ID, WEBSITE_ID, absoluteUrl, allSkills, siteConfig } from '@/lib/site'
+import { PERSON_ID, WEBSITE_ID, absoluteUrl, siteConfig } from '@/lib/site'
 import { getCover, imageAlt, localizedTitle, type ProjectListItem } from '@/lib/projects'
 import { localePath, locales, type Locale } from '@/i18n/config'
-import { getDictionary } from '@/i18n/dictionaries'
+import type { Dictionary } from '@/i18n/dictionaries'
+
+export type SchemaContext = { dict: Dictionary; skills: string[] }
 
 const pageUrl = (locale: Locale, path: string) => absoluteUrl(localePath(locale, path))
 
-export function personSchema(locale: Locale) {
-  const dict = getDictionary(locale)
+export function personSchema(locale: Locale, { dict, skills }: SchemaContext) {
   return {
     '@type': 'Person',
     '@id': PERSON_ID,
@@ -27,19 +28,18 @@ export function personSchema(locale: Locale) {
     },
     homeLocation: { '@type': 'Place', name: `${siteConfig.location.city}, ${siteConfig.location.country}` },
     knowsLanguage: ['fr', 'en'],
-    knowsAbout: allSkills,
+    knowsAbout: skills,
     hasOccupation: {
       '@type': 'Occupation',
       name: locale === 'fr' ? 'Développeur web' : 'Web Developer',
       occupationLocation: { '@type': 'City', name: siteConfig.location.city },
-      skills: allSkills.join(', '),
+      skills: skills.join(', '),
     },
     sameAs: siteConfig.sameAs,
   }
 }
 
-export function websiteSchema(locale: Locale) {
-  const dict = getDictionary(locale)
+export function websiteSchema(locale: Locale, { dict }: SchemaContext) {
   return {
     '@type': 'WebSite',
     '@id': WEBSITE_ID,
@@ -66,14 +66,18 @@ export function breadcrumbSchema(locale: Locale, items: { name: string; path: st
   }
 }
 
-export function homeSchema(locale: Locale, highlights: { slug: string; title: string; titleFr: string | null }[]) {
-  const dict = getDictionary(locale)
+export function homeSchema(
+  locale: Locale,
+  ctx: SchemaContext,
+  highlights: { slug: string; title: string; titleFr: string | null }[]
+) {
+  const { dict } = ctx
   const url = pageUrl(locale, '/')
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      websiteSchema(locale),
-      personSchema(locale),
+      websiteSchema(locale, ctx),
+      personSchema(locale, ctx),
       {
         '@type': 'ProfilePage',
         '@id': `${url}#webpage`,
@@ -95,8 +99,8 @@ export function homeSchema(locale: Locale, highlights: { slug: string; title: st
   }
 }
 
-export function projectsPageSchema(locale: Locale, projects: ProjectListItem[]) {
-  const dict = getDictionary(locale)
+export function projectsPageSchema(locale: Locale, ctx: SchemaContext, projects: ProjectListItem[]) {
+  const { dict } = ctx
   const url = pageUrl(locale, '/projects')
   return {
     '@context': 'https://schema.org',
@@ -126,13 +130,19 @@ export function projectsPageSchema(locale: Locale, projects: ProjectListItem[]) 
         { name: dict.meta.homeBreadcrumb, path: '/' },
         { name: dict.meta.projectsBreadcrumb, path: '/projects' },
       ]),
-      { ...personSchema(locale), description: undefined },
+      { ...personSchema(locale, ctx), description: undefined },
     ],
   }
 }
 
-export function projectSchema(locale: Locale, project: Project, plainDescription: string, descriptionLang: Locale) {
-  const dict = getDictionary(locale)
+export function projectSchema(
+  locale: Locale,
+  ctx: SchemaContext,
+  project: Project,
+  plainDescription: string,
+  descriptionLang: Locale
+) {
+  const { dict } = ctx
   const title = localizedTitle(project, locale)
   const url = pageUrl(locale, `/projects/${project.slug}`)
   const ogImage = absoluteUrl(localePath(locale, `/projects/${project.slug}/opengraph-image`))
@@ -194,7 +204,7 @@ export function projectSchema(locale: Locale, project: Project, plainDescription
         { name: dict.meta.projectsBreadcrumb, path: '/projects' },
         { name: title, path: `/projects/${project.slug}` },
       ]),
-      { ...personSchema(locale), description: undefined },
+      { ...personSchema(locale, ctx), description: undefined },
     ],
   }
 }

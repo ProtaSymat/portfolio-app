@@ -9,7 +9,8 @@ import { projectsPageSchema } from '@/lib/structured-data'
 import { siteConfig } from '@/lib/site'
 import { socialMetadata } from '@/lib/metadata'
 import { isLocale } from '@/i18n/config'
-import { getDictionary } from '@/i18n/dictionaries'
+import { getServerDictionary } from '@/lib/site-texts'
+import { getSkillNames } from '@/lib/skills'
 
 export const revalidate = 3600
 
@@ -18,7 +19,7 @@ type Props = { params: Promise<{ lang: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params
   if (!isLocale(lang)) return {}
-  const dict = getDictionary(lang)
+  const dict = await getServerDictionary(lang)
   const title = dict.meta.projectsTitle
   const description = dict.meta.projectsDescription
   return {
@@ -31,12 +32,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProjectsPage({ params }: Props) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
-  const dict = getDictionary(lang)
-  const projects = await getProjectList()
+  const [dict, projects, skills] = await Promise.all([getServerDictionary(lang), getProjectList(), getSkillNames()])
 
   return (
     <>
-      <JsonLd data={projectsPageSchema(lang, projects)} />
+      <JsonLd data={projectsPageSchema(lang, { dict, skills }, projects)} />
       <Header />
       <ProjectsClient
         projects={projects.map((p) => {

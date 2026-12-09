@@ -63,25 +63,36 @@ export const categoryLabels = {
 
 export type ProjectCategoryKey = keyof typeof categoryLabels
 
-export const learningSkills = new Set(['COBOL', 'C#'])
-
-export const skills: Record<string, string[]> = {
-  'Front-end': [
-    'HTML5', 'CSS3', 'SASS', 'Bootstrap', 'Tailwind CSS',
-    'JavaScript', 'TypeScript', 'React', 'Angular', 'Next.js',
-    'Gulp', 'Vite', 'Parcel', 'Framer Motion', 'Three.js',
-  ],
-  'Back-end': [
-    'PHP', 'SQL', 'MySQL', 'PostgreSQL', 'NoSQL',
-    'Symfony', 'CakePHP', 'Laravel', 'Node.js', 'NestJS',
-    'Prisma', 'Postman', 'Docker', 'Jenkins', 'Git',
-    'WordPress', 'Shopify', 'Wix', 'REST API',
-    'COBOL', 'C#',
-  ],
-  Others: [
-    'Lua', 'Microservices', 'CI/CD', 'Agile', 'Scrum',
-    'Figma', 'UX/UI', 'InDesign', 'Photoshop', 'Illustrator',
-  ],
-}
-
-export const allSkills = Object.values(skills).flat()
+export const fallbackSkillGroups: { name: string; nameFr: string; skills: { name: string; learning?: boolean }[] }[] = [
+  {
+    name: 'Front-end',
+    nameFr: 'Front-end',
+    skills: [
+      'HTML5', 'CSS3', 'SASS', 'Bootstrap', 'Tailwind CSS',
+      'JavaScript', 'TypeScript', 'React', 'Angular', 'Next.js',
+      'Gulp', 'Vite', 'Parcel', 'Framer Motion', 'Three.js',
+    ].map((name) => ({ name })),
+  },
+  {
+    name: 'Back-end',
+    nameFr: 'Back-end',
+    skills: [
+      ...[
+        'PHP', 'SQL', 'MySQL', 'PostgreSQL', 'NoSQL',
+        'Symfony', 'CakePHP', 'Laravel', 'Node.js', 'NestJS',
+        'Prisma', 'Postman', 'Docker', 'Jenkins', 'Git',
+        'WordPress', 'Shopify', 'Wix', 'REST API',
+      ].map((name) => ({ name })),
+      { name: 'COBOL', learning: true },
+      { name: 'C#', learning: true },
+    ],
+  },
+  {
+    name: 'Others',
+    nameFr: 'Autres',
+    skills: [
+      'Lua', 'Microservices', 'CI/CD', 'Agile', 'Scrum',
+      'Figma', 'UX/UI', 'InDesign', 'Photoshop', 'Illustrator',
+    ].map((name) => ({ name })),
+  },
+]

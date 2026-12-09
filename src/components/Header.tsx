@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useI18n } from '@/i18n/client'
 import { localePath, stripLocale, type Locale } from '@/i18n/config'
+import LocaleFlag from '@/components/LocaleFlag'
 
 export default function Header({ isUnlocked = true }: { isUnlocked?: boolean }) {
   const pathname = usePathname()
@@ -40,9 +41,9 @@ export default function Header({ isUnlocked = true }: { isUnlocked?: boolean }) 
             lang={otherLocale}
             aria-label={dict.nav.switchTo}
             title={dict.nav.switchTo}
-            className="text-white/70 hover:text-white font-neue-semibold text-sm border border-white/40 hover:border-white px-2 py-1 transition-colors"
+            className="block p-1 opacity-80 hover:opacity-100 transition-opacity"
           >
-            {dict.nav.switchLabel}
+            <LocaleFlag locale={otherLocale} className="block w-6 h-4 ring-1 ring-white/40" />
           </Link>
         </nav>
       </div>

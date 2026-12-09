@@ -17,7 +17,7 @@ const en = {
     projectsBreadcrumb: 'Projects',
     projectsCollection: 'Web development projects by Mathys Girault: personal, professional and academic work.',
   },
-  nav: { main: 'Main', home: 'home', work: 'work', contact: 'contact', homeAria: 'Mathys Girault — home', switchTo: 'Version française', switchLabel: 'FR' },
+  nav: { main: 'Main', home: 'home', work: 'work', contact: 'contact', homeAria: 'Mathys Girault — home', switchTo: 'Version française' },
   footer: { label: 'Footer', rights: 'Web developer in Montpellier. All rights reserved.' },
   home: {
     intro: 'Introduction',
@@ -37,7 +37,6 @@ const en = {
   },
   skills: {
     title: 'Skills and technologies',
-    categories: { 'Front-end': 'Front-end', 'Back-end': 'Back-end', Others: 'Others' } as Record<string, string>,
     learning: 'currently learning',
     head: '3D head model reacting to the skills (click it!)',
     disco: '🕺 Disco mode unlocked!',
@@ -129,7 +128,7 @@ const fr: Dictionary = {
     projectsBreadcrumb: 'Projets',
     projectsCollection: 'Projets de développement web de Mathys Girault : personnels, professionnels et académiques.',
   },
-  nav: { main: 'Principal', home: 'accueil', work: 'projets', contact: 'contact', homeAria: 'Mathys Girault — accueil', switchTo: 'English version', switchLabel: 'EN' },
+  nav: { main: 'Principal', home: 'accueil', work: 'projets', contact: 'contact', homeAria: 'Mathys Girault — accueil', switchTo: 'English version' },
   footer: { label: 'Pied de page', rights: 'Développeur web à Montpellier. Tous droits réservés.' },
   home: {
     intro: 'Introduction',
@@ -149,7 +148,6 @@ const fr: Dictionary = {
   },
   skills: {
     title: 'Compétences et technologies',
-    categories: { 'Front-end': 'Front-end', 'Back-end': 'Back-end', Others: 'Autres' },
     learning: 'en cours d’apprentissage',
     head: 'Tête 3D qui réagit aux compétences (clique dessus !)',
     disco: '🕺 Mode disco débloqué !',

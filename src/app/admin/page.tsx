@@ -1,9 +1,5 @@
-import { requireAdminPage } from '@/lib/auth'
-import ProjectForm from '@/components/ProjectForm'
+import { redirect } from 'next/navigation'
 
-export const dynamic = 'force-dynamic'
-
-export default async function AdminPage() {
-  await requireAdminPage()
-  return <ProjectForm />
+export default function AdminIndex() {
+  redirect('/admin/dashboard')
 }

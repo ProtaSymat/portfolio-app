@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { learningSkills, skills } from '@/lib/site'
+import type { PublicSkillGroup } from '@/lib/skills'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { useI18n } from '@/i18n/client'
 
@@ -12,7 +12,7 @@ function emitSkillHover(detail: SkillHoverDetail) {
 
 const SkillsHead = dynamic(() => import('./SkillsHead'), { ssr: false })
 
-export default function Skills() {
+export default function Skills({ groups }: { groups: PublicSkillGroup[] }) {
   const { dict } = useI18n()
   const sectionRef = useRef<HTMLElement>(null)
   const isMd = useMediaQuery('(min-width: 768px)')
@@ -54,25 +54,25 @@ export default function Skills() {
           </div>
 
           <div className="w-full md:w-1/2 flex flex-col gap-10">
-            {Object.entries(skills).map(([category, items]) => (
-              <div key={category}>
-                <h3 className="text-secondary font-akira text-xl mb-4 italic">{dict.skills.categories[category] ?? category}</h3>
+            {groups.map((group) => (
+              <div key={group.name}>
+                <h3 className="text-secondary font-akira text-xl mb-4 italic">{group.name}</h3>
                 <ul className="flex flex-wrap gap-2">
-                  {items.map((skill) => (
+                  {group.skills.map((skill) => (
                     <li
-                      key={skill}
-                      title={learningSkills.has(skill) ? dict.skills.learning : undefined}
+                      key={skill.key}
+                      title={skill.learning ? dict.skills.learning : undefined}
                       data-cursor="skill"
-                      data-cursor-label={skill}
+                      data-cursor-label={skill.name}
                       onMouseEnter={(e) => {
                         const r = e.currentTarget.getBoundingClientRect()
-                        emitSkillHover({ skill, learning: learningSkills.has(skill), x: r.left + r.width / 2, y: r.top + r.height / 2 })
+                        emitSkillHover({ skill: skill.key, learning: skill.learning, x: r.left + r.width / 2, y: r.top + r.height / 2 })
                       }}
                       onMouseLeave={() => emitSkillHover({ skill: null, learning: false, x: 0, y: 0 })}
                       className="px-3 py-1 border border-secondary text-secondary text-xs font-semibold uppercase tracking-widest hover:bg-secondary hover:text-primary transition-colors duration-200 cursor-default"
                     >
-                      {skill}
-                      {learningSkills.has(skill) && (
+                      {skill.name}
+                      {skill.learning && (
                         <>
                           <span aria-hidden="true">*</span>
                           <span className="sr-only"> ({dict.skills.learning})</span>
@@ -83,7 +83,9 @@ export default function Skills() {
                 </ul>
               </div>
             ))}
-            <p className="text-secondary/60 text-xs font-neue">* {dict.skills.learning}</p>
+            {groups.some((g) => g.skills.some((s) => s.learning)) && (
+              <p className="text-secondary/60 text-xs font-neue">* {dict.skills.learning}</p>
+            )}
           </div>
         </div>
       </section>

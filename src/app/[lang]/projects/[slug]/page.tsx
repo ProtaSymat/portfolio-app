@@ -18,7 +18,9 @@ import { projectSchema } from '@/lib/structured-data'
 import { siteConfig } from '@/lib/site'
 import { socialMetadata } from '@/lib/metadata'
 import { isLocale, localePath, locales, type Locale } from '@/i18n/config'
-import { getDictionary } from '@/i18n/dictionaries'
+import { getServerDictionary } from '@/lib/site-texts'
+import { getSkillNames } from '@/lib/skills'
+import type { Dictionary } from '@/i18n/dictionaries'
 
 export const revalidate = 3600
 
@@ -35,8 +37,7 @@ export async function generateStaticParams() {
   }
 }
 
-function buildDescription(project: PublicProject, locale: Locale) {
-  const dict = getDictionary(locale)
+function buildDescription(project: PublicProject, locale: Locale, dict: Dictionary) {
   const { html } = localizedDescription(project, locale)
   const text = html ? htmlToText(html) : ''
   if (text) return truncate(text, 158)
@@ -54,12 +55,12 @@ function buildDescription(project: PublicProject, locale: Locale) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug } = await params
   if (!isLocale(lang)) return {}
-  const dict = getDictionary(lang)
+  const dict = await getServerDictionary(lang)
   const project = await getProjectBySlug(slug)
   if (!project) return { title: dict.meta.projectNotFound }
 
   const name = localizedTitle(project, lang)
-  const description = buildDescription(project, lang)
+  const description = buildDescription(project, lang, dict)
   let title = name
   for (const tech of project.techStack.slice(0, 3)) {
     const candidate = title === name ? `${title} — ${tech}` : `${title}, ${tech}`
@@ -92,13 +93,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProjectPage({ params }: Props) {
   const { lang, slug } = await params
   if (!isLocale(lang)) notFound()
-  const dict = getDictionary(lang)
+  const dict = await getServerDictionary(lang)
   const project = await getProjectBySlug(slug)
   if (!project) notFound()
 
   const href = (path: string) => localePath(lang, path)
 
-  const list = await getProjectList()
+  const [list, skills] = await Promise.all([getProjectList(), getSkillNames()])
   const index = list.findIndex((p) => p.id === project.id)
   const next = list.length > 1 ? list[(index + 1) % list.length] : null
   const nextProject = next && next.id !== project.id ? { slug: next.slug, title: localizedTitle(next, lang) } : null
@@ -117,7 +118,7 @@ export default async function ProjectPage({ params }: Props) {
 
   return (
     <>
-      <JsonLd data={projectSchema(lang, project, plainDescription, descriptionLang)} />
+      <JsonLd data={projectSchema(lang, { dict, skills }, project, plainDescription, descriptionLang)} />
       <Header />
       <main className="min-h-screen py-16 md:py-20 px-4 md:px-6">
         <article className="border border-primary p-6 md:p-10 lg:p-16">

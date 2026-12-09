@@ -46,3 +46,46 @@ model Admin {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+enum SkillStatus {
+  mastered
+  learning
+  hidden
+}
+
+model SkillCategory {
+  id        Int      @id @default(autoincrement())
+  name      String
+  nameFr    String?
+  position  Int      @default(0)
+  skills    Skill[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("skill_categories")
+}
+
+model Skill {
+  id         Int           @id @default(autoincrement())
+  name       String
+  nameFr     String?
+  status     SkillStatus   @default(mastered)
+  position   Int           @default(0)
+  categoryId Int
+  category   SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([categoryId, position])
+  @@map("skills")
+}
+
+model SiteText {
+  key       String
+  locale    String
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@id([key, locale])
+  @@map("site_texts")
+}

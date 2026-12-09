@@ -12,10 +12,17 @@ import ProjectsSection from '@/components/ProjectsSection'
 import PageTransition from '@/components/PageTransition'
 import Skills from '@/components/Skills'
 import { useI18n } from '@/i18n/client'
+import type { PublicSkillGroup } from '@/lib/skills'
 
 type HighlightImage = { src: string; slug: string; title: string; alt: string }
 
-export default function HomeClient({ highlightImages }: { highlightImages: HighlightImage[] }) {
+export default function HomeClient({
+  highlightImages,
+  skillGroups,
+}: {
+  highlightImages: HighlightImage[]
+  skillGroups: PublicSkillGroup[]
+}) {
   const { dict } = useI18n()
   const [isUnlocked, setIsUnlocked] = useState(false)
   const handleUnlock = useCallback(() => setIsUnlocked(true), [])
@@ -115,7 +122,7 @@ export default function HomeClient({ highlightImages }: { highlightImages: Highl
             </section>
 
             <ProjectsSection images={highlightImages} />
-            <Skills />
+            <Skills groups={skillGroups} />
             <section className="lg:py-20 py-15 scroll-mt-16" id="contact" aria-label={dict.contact.section}>
               <MiniContactForm />
             </section>

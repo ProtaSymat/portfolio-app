@@ -3,7 +3,7 @@ import { OG_COLORS, OG_SIZE, loadOgAssets } from '@/lib/og'
 import { getProjectBySlug, localizedTitle } from '@/lib/projects'
 import { siteConfig } from '@/lib/site'
 import { isLocale } from '@/i18n/config'
-import { getDictionary } from '@/i18n/dictionaries'
+import { getServerDictionary } from '@/lib/site-texts'
 
 export const alt = `Project by ${siteConfig.name}`
 export const size = OG_SIZE
@@ -13,7 +13,7 @@ export const revalidate = 3600
 export default async function Image({ params }: { params: Promise<{ lang: string; slug: string }> }) {
   const { lang, slug } = await params
   const locale = isLocale(lang) ? lang : 'en'
-  const dict = getDictionary(locale)
+  const dict = await getServerDictionary(locale)
   const [project, { fonts, logoSrc }] = await Promise.all([getProjectBySlug(slug), loadOgAssets()])
 
   const title = project ? localizedTitle(project, locale) : siteConfig.name

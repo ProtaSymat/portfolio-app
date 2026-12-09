@@ -9,7 +9,7 @@ async function login(page: Page) {
   await page.fill('#email', email!)
   await page.fill('#password', password!)
   await page.getByRole('button', { name: 'Se connecter' }).click()
-  await expect(page.getByRole('heading', { name: 'Dashboard Admin' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Projets', level: 1 })).toBeVisible()
 }
 
 test.describe('admin', () => {
@@ -43,7 +43,7 @@ test.describe('admin', () => {
     await page.locator('#description').click()
     await page.keyboard.type('Created by an end-to-end test.')
     await page.getByRole('button', { name: 'Ajouter le projet' }).click()
-    await expect(page.getByRole('heading', { name: 'Dashboard Admin' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Projets', level: 1 })).toBeVisible()
     await expect(page.locator('li', { hasText: 'E2E project' }).getByText('Brouillon')).toBeVisible()
 
     expect((await page.request.get(`/projects/${slug}`)).status()).toBe(404)
@@ -51,7 +51,7 @@ test.describe('admin', () => {
     await page.locator('li', { hasText: 'E2E project' }).getByRole('link', { name: 'Modifier' }).click()
     await page.getByText('● Publié').click()
     await page.getByRole('button', { name: 'Sauvegarder' }).click()
-    await expect(page.getByRole('heading', { name: 'Dashboard Admin' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Projets', level: 1 })).toBeVisible()
     await expect.poll(async () => (await page.request.get(`/projects/${slug}`)).status(), { timeout: 15_000 }).toBe(200)
 
     page.once('dialog', (d) => d.accept())

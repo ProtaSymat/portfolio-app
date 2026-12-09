@@ -1,11 +1,13 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { requireAdminPage } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { htmlToText, truncate } from '@/lib/html'
-import AdminHeader from '@/components/AdminHeader'
 import AdminProjectList from '@/components/AdminProjectList'
+import AdminPageHeader, { primaryButtonClass } from '@/components/admin/AdminPageHeader'
 
 export const dynamic = 'force-dynamic'
+export const metadata: Metadata = { title: 'Projets' }
 
 export default async function AdminDashboard() {
   await requireAdminPage()
@@ -17,50 +19,44 @@ export default async function AdminDashboard() {
 
   return (
     <>
-      <AdminHeader />
-      <main className="min-h-screen py-24 px-4 sm:px-6 bg-primary">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col sm:flex-row gap-4 justify-between sm:items-center mb-8">
-            <div>
-              <h1 className="text-3xl sm:text-5xl font-bold text-white">Dashboard Admin</h1>
-              <p className="text-gray-400 mt-2">
-                {projects.length} projet{projects.length > 1 ? 's' : ''}
-                {drafts > 0 && ` · ${drafts} brouillon${drafts > 1 ? 's' : ''}`}
-              </p>
-            </div>
-            <Link
-              href="/admin"
-              className="px-6 py-3 bg-white hover:bg-gray-100 text-primary font-bold transition-colors text-center"
-            >
-              + Nouveau projet
-            </Link>
-          </div>
+      <AdminPageHeader
+        title="Projets"
+        description={
+          <>
+            {projects.length} projet{projects.length > 1 ? 's' : ''}
+            {drafts > 0 && ` · ${drafts} brouillon${drafts > 1 ? 's' : ''}`}
+          </>
+        }
+      >
+        <Link href="/admin/project/new" className={primaryButtonClass}>
+          + Nouveau projet
+        </Link>
+      </AdminPageHeader>
 
-          {projects.length === 0 ? (
-            <div className="text-center py-20">
-              <p className="text-2xl text-gray-400 mb-8">Aucun projet pour l&apos;instant</p>
-              <Link href="/admin" className="px-8 py-4 bg-white hover:bg-gray-100 text-primary font-bold inline-block">
-                Ajouter mon premier projet
-              </Link>
-            </div>
-          ) : (
-            <AdminProjectList
-              key={projects.map((p) => `${p.id}:${p.updatedAt.getTime()}`).join('|')}
-              projects={projects.map((p) => ({
-                id: p.id,
-                title: p.title,
-                slug: p.slug,
-                excerpt: p.description ? truncate(htmlToText(p.description), 160) : '',
-                techStack: p.techStack,
-                highlight: p.highlight,
-                published: p.published,
-                translated: Boolean(p.titleFr || p.descriptionFr),
-                imageCount: p.images.length,
-              }))}
-            />
-          )}
+      {projects.length === 0 ? (
+        <div className="text-center py-20 border border-dashed border-white/30">
+          <p className="text-2xl text-gray-400 mb-8">Aucun projet pour l&apos;instant</p>
+          <Link href="/admin/project/new" className={primaryButtonClass}>
+            Ajouter mon premier projet
+          </Link>
         </div>
-      </main>
+      ) : (
+        <AdminProjectList
+          key={projects.map((p) => `${p.id}:${p.updatedAt.getTime()}`).join('|')}
+          projects={projects.map((p) => ({
+            id: p.id,
+            title: p.title,
+            slug: p.slug,
+            cover: p.thumbnail || p.images[0] || null,
+            excerpt: p.description ? truncate(htmlToText(p.description), 140) : '',
+            techStack: p.techStack,
+            highlight: p.highlight,
+            published: p.published,
+            translated: Boolean(p.titleFr || p.descriptionFr),
+            imageCount: p.images.length,
+          }))}
+        />
+      )}
     </>
   )
 }
