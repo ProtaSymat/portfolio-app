@@ -9,6 +9,7 @@ const tabs: Tab[] = [
   { href: '/admin/skills', label: 'Compétences', match: (p) => p.startsWith('/admin/skills') },
   { href: '/admin/texts', label: 'Textes du site', match: (p) => p.startsWith('/admin/texts') },
   { href: '/admin/articles', label: 'Articles & SEO', match: (p) => p.startsWith('/admin/articles'), soon: true },
+  { href: '/admin/status', label: 'Services', match: (p) => p.startsWith('/admin/status') },
 ]
 
 export default function AdminHeader() {
