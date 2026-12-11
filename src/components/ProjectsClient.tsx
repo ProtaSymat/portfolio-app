@@ -105,10 +105,10 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
               <li key={project.id} className="h-full">
                 <Link
                   href={href(`/projects/${project.slug}`)}
-                  className="group flex h-full flex-col"
+                  className="group flex h-full flex-col border border-primary p-1"
                   data-cursor="view"
                 >
-                  <div className="relative h-64 shrink-0 overflow-hidden border border-primary bg-secondary">
+                  <div className="relative aspect-[7/5] shrink-0 overflow-hidden bg-secondary">
                     {project.cover ? (
                       <Image
                         src={project.cover}
@@ -124,22 +124,23 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
                       </div>
                     )}
 
-                    {/* Superposé à l'image : aucun impact sur la hauteur de la carte au survol */}
-                    <div className="absolute inset-x-0 bottom-0 translate-y-full bg-accent py-3 px-5 transition-transform duration-300 ease-in-out group-hover:translate-y-0 group-focus-visible:translate-y-0 [@media(hover:none)]:translate-y-0">
+                    <div className="absolute inset-x-0 bottom-0 translate-y-full bg-accent py-3 px-6 transition-transform duration-300 ease-in-out group-hover:translate-y-0 group-focus-visible:translate-y-0 [@media(hover:none)]:translate-y-0">
                       <span className="text-white font-black uppercase tracking-widest text-sm">{t.discover}</span>
                     </div>
                   </div>
 
-                  <div className="flex h-32 shrink-0 flex-col justify-center bg-primary p-5">
-                    <h2 className="mb-1 line-clamp-2 text-xl font-bold leading-tight text-white" title={project.title}>
+                  <div className="relative flex flex-1 flex-col gap-3 bg-primary px-6 pt-12 pb-8">
+                    {project.year && (
+                      <span className="absolute top-0 right-0 bg-secondary px-4 py-1.5 text-sm text-primary">
+                        {project.year}
+                      </span>
+                    )}
+                    <h2 className="line-clamp-2 text-2xl font-bold leading-tight text-white" title={project.title}>
                       {project.title}
                     </h2>
-                    <div className="flex min-w-0 items-center gap-2 whitespace-nowrap">
-                      <span className="truncate text-xs uppercase tracking-widest text-slate-400 font-semibold">
-                        {dict.categories[project.category]}
-                      </span>
-                      {project.year && <span className="shrink-0 text-xs text-slate-500">· {project.year}</span>}
-                    </div>
+                    <span className="truncate text-sm uppercase tracking-widest text-slate-400 font-semibold">
+                      {dict.categories[project.category]}
+                    </span>
                   </div>
                 </Link>
               </li>

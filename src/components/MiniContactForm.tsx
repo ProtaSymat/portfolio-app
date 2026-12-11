@@ -116,7 +116,7 @@ export default function ContactForm() {
 
   if (status === 'sent') {
     return (
-      <div role="status" className="relative w-full max-w-3xl mx-auto px-6 py-16 bg-secondary overflow-hidden">
+      <div role="status" className="relative w-full max-w-3xl mx-auto px-6 py-16 overflow-hidden">
         <div className="text-center py-10">
           <h2 className="contact-title">{t.sent}</h2>
           <p className="font-neue text-base mt-3 text-primary/70">{t.sentText}</p>
@@ -139,7 +139,7 @@ export default function ContactForm() {
       onMouseLeave={resetMouse}
       data-revealed={revealed || undefined}
       style={{ '--typed': typed } as React.CSSProperties}
-      className="cf relative w-full max-w-3xl mx-auto px-6 pt-14 pb-20 bg-secondary overflow-hidden lg:overflow-visible"
+      className="cf relative w-full max-w-3xl mx-auto px-6 pt-14 pb-20 overflow-hidden lg:overflow-visible"
     >
       <h2 className="contact-title cf-title relative z-10 mb-6 text-center">CONTACT</h2>
 

@@ -10,6 +10,7 @@ import { getServerDictionary, getTextOverrides } from '@/lib/site-texts'
 import { baseMetadata } from '@/lib/metadata'
 import RouteTransition from '@/components/RouteTransition'
 import CustomCursor from '@/components/CustomCursor'
+import CustomScrollbar from '@/components/CustomScrollbar'
 
 export { viewport } from '@/lib/metadata'
 
@@ -32,12 +33,13 @@ export default async function LocaleLayout({ children, params }: Props) {
   const overrides = await getTextOverrides(lang)
 
   return (
-    <html lang={lang} className={fontVariables} data-scroll-behavior="smooth">
+    <html lang={lang} className={`${fontVariables} custom-scrollbar`} data-scroll-behavior="smooth">
       <body className="font-sans antialiased">
         <I18nProvider locale={lang} overrides={overrides}>
           {children}
           <RouteTransition />
           <CustomCursor />
+          <CustomScrollbar />
         </I18nProvider>
         <Analytics />
         <SpeedInsights />

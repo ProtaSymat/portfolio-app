@@ -39,7 +39,6 @@ const en = {
     title: 'Skills and technologies',
     learning: 'currently learning',
     head: '3D head model reacting to the skills (click it!)',
-    disco: '🕺 Disco mode unlocked!',
   },
   contact: {
     section: 'Contact',
@@ -150,7 +149,6 @@ const fr: Dictionary = {
     title: 'Compétences et technologies',
     learning: 'en cours d’apprentissage',
     head: 'Tête 3D qui réagit aux compétences (clique dessus !)',
-    disco: '🕺 Mode disco débloqué !',
   },
   contact: {
     section: 'Contact',

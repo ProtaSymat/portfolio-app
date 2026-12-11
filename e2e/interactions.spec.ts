@@ -29,7 +29,7 @@ test.describe('creative interactions (desktop)', () => {
     await expect(html).toHaveAttribute('data-cursor-mode', 'default')
     await expect(page.locator('.cc-dot')).toHaveCSS('opacity', '1')
   })
-  test('3D head is rendered without any click, 5 quick clicks unlock the disco mode', async ({ page }) => {
+  test('3D head is rendered without any click, 5 quick clicks unlock the disco mode without any text', async ({ page }) => {
     await page.goto('/#contact')
     await page.locator('#skills-title').evaluate((el) => el.closest('section')!.scrollIntoView({ block: 'center' }))
     const head = page.locator('canvas[role="button"]')
@@ -39,10 +39,8 @@ test.describe('creative interactions (desktop)', () => {
     const shot = await head.screenshot()
     expect(shot.length).toBeGreaterThan(8_000)
 
-    await head.click()
-    await expect(page.locator('.head-bubble')).toHaveCount(0)
-    for (let i = 0; i < 5; i++) await head.click({ delay: 20 })
-    await expect(page.locator('.head-bubble')).toContainText('Disco')
+    for (let i = 0; i < 6; i++) await head.click({ delay: 20 })
+    await expect(head.locator('xpath=..')).not.toContainText(/disco/i)
   })
   test('custom cursor stays exactly centred on the pointer (hover, click, 3D head, project card)', async ({ page }) => {
     const offset = (x: number, y: number) =>

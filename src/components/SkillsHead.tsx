@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js'
@@ -48,14 +48,9 @@ export default function SkillsHead() {
   const { dict } = useI18n()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pokeRef = useRef<() => 'poke' | 'disco' | 'dancing'>(null)
-  const [discoBubble, setDiscoBubble] = useState<number | null>(null)
-  const bubbleTimer = useRef(0)
 
   const handlePoke = () => {
-    if (pokeRef.current?.() !== 'disco') return
-    setDiscoBubble(Date.now())
-    window.clearTimeout(bubbleTimer.current)
-    bubbleTimer.current = window.setTimeout(() => setDiscoBubble(null), DISCO_MS)
+    pokeRef.current?.()
   }
 
   useEffect(() => {
@@ -362,13 +357,6 @@ export default function SkillsHead() {
           }
         }}
       />
-      <p aria-live="polite" className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 w-max max-w-[90%]">
-        {discoBubble && (
-          <span key={discoBubble} className="head-bubble block px-4 py-2 font-neue-semibold text-sm text-center bg-accent text-secondary">
-            {dict.skills.disco}
-          </span>
-        )}
-      </p>
     </div>
   )
 }

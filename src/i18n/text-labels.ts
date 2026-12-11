@@ -52,7 +52,6 @@ export const textLabels: Record<string, { label: string; a11y?: boolean; long?: 
   'skills.title': { label: 'Titre de la section', a11y: true },
   'skills.learning': { label: 'Légende de l’astérisque' },
   'skills.head': { label: 'Description de la tête 3D', a11y: true },
-  'skills.disco': { label: 'Message du mode disco' },
 
   'contact.sent': { label: 'Bouton après envoi' },
   'contact.sentText': { label: 'Message de confirmation' },
