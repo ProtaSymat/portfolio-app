@@ -4,12 +4,71 @@ import { PERSON_ID, WEBSITE_ID, absoluteUrl, siteConfig } from '@/lib/site'
 import { getCover, imageAlt, localizedTitle, type ProjectListItem } from '@/lib/projects'
 import { localePath, locales, type Locale } from '@/i18n/config'
 import type { Dictionary } from '@/i18n/dictionaries'
+import type { PublicSkillGroup } from '@/lib/skills'
 
-export type SchemaContext = { dict: Dictionary; skills: string[] }
+export type SchemaContext = { dict: Dictionary; skills: string[]; skillGroups?: PublicSkillGroup[] }
 
 const pageUrl = (locale: Locale, path: string) => absoluteUrl(localePath(locale, path))
 
-export function personSchema(locale: Locale, { dict, skills }: SchemaContext) {
+const joinList = (locale: Locale, items: string[]) =>
+  new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(items)
+
+const realTechs = (techs: string[]) => techs.map((t) => t.trim()).filter((t) => /[\p{L}\p{N}]/u.test(t))
+
+function skillsSummary(locale: Locale, groups: PublicSkillGroup[] = []) {
+  const known = groups
+    .map((g) => ({ name: g.name, skills: g.skills.filter((s) => !s.learning).map((s) => s.name) }))
+    .filter((g) => g.skills.length > 0)
+    .map((g) => `${g.name} (${joinList(locale, g.skills)})`)
+  const learning = groups.flatMap((g) => g.skills.filter((s) => s.learning).map((s) => s.name))
+  return {
+    known: known.join(locale === 'fr' ? ' ; ' : '; '),
+    areas: joinList(locale, groups.filter((g) => g.skills.length > 0).map((g) => g.name)),
+    learning: joinList(locale, learning),
+  }
+}
+
+function personDescription(locale: Locale, { dict, skillGroups }: SchemaContext) {
+  if (!skillGroups?.length) return dict.meta.homeDescription
+  const { known, learning } = skillsSummary(locale, skillGroups)
+  return dict.meta.schemaPerson(known, learning)
+}
+
+function projectsCollectionDescription(locale: Locale, dict: Dictionary, projects: ProjectListItem[]) {
+  const counts = new Map<ProjectListItem['category'], number>()
+  const techs = new Map<string, { name: string; count: number }>()
+  for (const p of projects) {
+    counts.set(p.category, (counts.get(p.category) ?? 0) + 1)
+    for (const tech of new Set(realTechs(p.techStack))) {
+      const key = tech.toLowerCase()
+      const entry = techs.get(key) ?? { name: tech, count: 0 }
+      entry.count += 1
+      techs.set(key, entry)
+    }
+  }
+  const categories = joinList(
+    locale,
+    (Object.keys(dict.categories) as ProjectListItem['category'][])
+      .filter((key) => counts.get(key))
+      .map((key) => dict.meta.schemaCategoryCount(counts.get(key)!, dict.categories[key]))
+  )
+  const years = projects.map((p) => p.year).filter((y): y is number => y !== null)
+  const topTechs = [...techs.values()]
+    .filter((t) => t.count > 1)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, 10)
+    .map((t) => t.name)
+  return dict.meta.schemaProjects(
+    projects.length,
+    categories,
+    years.length ? Math.min(...years) : null,
+    years.length ? Math.max(...years) : null,
+    joinList(locale, topTechs)
+  )
+}
+
+export function personSchema(locale: Locale, ctx: SchemaContext) {
+  const { dict, skills } = ctx
   return {
     '@type': 'Person',
     '@id': PERSON_ID,
@@ -17,7 +76,8 @@ export function personSchema(locale: Locale, { dict, skills }: SchemaContext) {
     givenName: siteConfig.givenName,
     familyName: siteConfig.familyName,
     jobTitle: dict.meta.jobTitle,
-    description: dict.meta.homeDescription,
+    description: personDescription(locale, ctx),
+    disambiguatingDescription: `${dict.meta.jobTitle} — ${siteConfig.location.city}, ${siteConfig.location.country}`,
     url: siteConfig.url,
     image: absoluteUrl('/opengraph-image'),
     address: {
@@ -73,6 +133,7 @@ export function homeSchema(
 ) {
   const { dict } = ctx
   const url = pageUrl(locale, '/')
+  const featured = joinList(locale, highlights.map((p) => localizedTitle(p, locale)))
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -83,7 +144,8 @@ export function homeSchema(
         '@id': `${url}#webpage`,
         url,
         name: dict.meta.homeTitle,
-        description: dict.meta.homeDescription,
+        description: dict.meta.schemaHome(featured, skillsSummary(locale, ctx.skillGroups).areas),
+        abstract: dict.meta.homeDescription,
         inLanguage: locale,
         isPartOf: { '@id': WEBSITE_ID },
         about: { '@id': PERSON_ID },
@@ -110,7 +172,8 @@ export function projectsPageSchema(locale: Locale, ctx: SchemaContext, projects:
         '@id': `${url}#webpage`,
         url,
         name: `${dict.meta.projectsTitle} — ${siteConfig.name}`,
-        description: dict.meta.projectsCollection,
+        description: projectsCollectionDescription(locale, dict, projects),
+        abstract: dict.meta.projectsCollection,
         inLanguage: locale,
         isPartOf: { '@id': WEBSITE_ID },
         author: { '@id': PERSON_ID },
@@ -118,12 +181,21 @@ export function projectsPageSchema(locale: Locale, ctx: SchemaContext, projects:
         mainEntity: {
           '@type': 'ItemList',
           numberOfItems: projects.length,
-          itemListElement: projects.map((p, index) => ({
-            '@type': 'ListItem',
-            position: index + 1,
-            url: pageUrl(locale, `/projects/${p.slug}`),
-            name: localizedTitle(p, locale),
-          })),
+          itemListElement: projects.map((p, index) => {
+            const name = localizedTitle(p, locale)
+            return {
+              '@type': 'ListItem',
+              position: index + 1,
+              url: pageUrl(locale, `/projects/${p.slug}`),
+              name,
+              description: dict.meta.projectFallback(
+                name,
+                dict.categories[p.category],
+                joinList(locale, realTechs(p.techStack)),
+                p.year ? String(p.year) : ''
+              ),
+            }
+          }),
         },
       },
       breadcrumbSchema(locale, [

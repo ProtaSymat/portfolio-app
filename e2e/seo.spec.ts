@@ -7,9 +7,9 @@ test.describe('SEO', () => {
     test.skip(projects.length === 0, 'no project')
     const slug = projects[0].slug
 
-    await page.goto(`/fr/projects/${slug}`)
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/fr/projects/${slug}$`))
-    await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute('href', new RegExp(`/projects/${slug}$`))
+    await page.goto(`/en/projects/${slug}`)
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/en/projects/${slug}$`))
+    await expect(page.locator('link[rel="alternate"][hreflang="fr"]')).toHaveAttribute('href', new RegExp(`[^n]/projects/${slug}$`))
     await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveCount(1)
 
     const blocks = await page.locator('script[type="application/ld+json"]').allTextContents()
@@ -19,8 +19,8 @@ test.describe('SEO', () => {
 
   test('sitemap lists both languages, robots blocks the admin', async ({ request }) => {
     const sitemap = await (await request.get('/sitemap.xml')).text()
-    expect(sitemap).toContain('/fr/projects</loc>')
-    expect(sitemap).toContain('hreflang="fr"')
+    expect(sitemap).toContain('/en/projects</loc>')
+    expect(sitemap).toContain('hreflang="en"')
     const robots = await (await request.get('/robots.txt')).text()
     expect(robots).toContain('Disallow: /admin')
   })

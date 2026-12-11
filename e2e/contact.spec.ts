@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test.describe('contact form', () => {
   test('client-side validation', async ({ page }) => {
-    await page.goto('/#contact')
+    await page.goto('/en#contact')
     await page.locator('#contact').scrollIntoViewIfNeeded()
     await page.locator('.cf-send-btn').click()
     await expect(page.getByText('At least 2 characters')).toBeVisible()
@@ -16,7 +16,7 @@ test.describe('contact form', () => {
       payload = route.request().postDataJSON()
       await route.fulfill({ json: { ok: true } })
     })
-    await page.goto('/fr#contact')
+    await page.goto('/#contact')
     await page.locator('#contact').scrollIntoViewIfNeeded()
     await page.fill('#name', 'Testeur')
     await page.fill('#email', 'test@example.com')

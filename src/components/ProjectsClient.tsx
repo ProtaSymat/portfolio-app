@@ -17,7 +17,7 @@ type ProjectCard = {
 }
 
 const filterBtnClass = (active: boolean) =>
-  `px-4 py-2 text-sm font-semibold uppercase tracking-widest transition-all duration-200 border ${
+  `shrink-0 px-3 py-1.5 text-xs font-semibold uppercase tracking-widest transition-all duration-200 border ${
     active
       ? 'bg-primary text-white border-primary'
       : 'bg-transparent text-primary border-primary hover:bg-primary hover:text-white'
@@ -44,15 +44,21 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
   })
 
   return (
-    <main className="min-h-screen py-30 px-6">
+    <main className="min-h-screen pt-20 pb-30 px-6">
       <div className="max-w-6xl mx-auto">
-        <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 text-primary font-akira">{t.title}</h1>
-        <p className="text-center text-slate-600 mb-12 max-w-2xl mx-auto">
-          {t.subtitle}
-        </p>
+        <div className="flex flex-col gap-3 pb-3 md:flex-row md:items-end md:justify-between md:gap-8">
+          <h1 className="text-3xl md:text-5xl font-bold leading-none text-primary font-akira">{t.title}</h1>
+          <p className="max-w-[300px] text-sm leading-snug text-slate-600">{t.subtitle}</p>
+        </div>
 
-        <div className="flex flex-col gap-4 mb-12">
-          <div role="group" aria-label={t.filterCategory} className="flex flex-wrap gap-2 justify-center">
+        <div aria-hidden="true" className="h-0.5 bg-primary" />
+
+        <div className="mt-3 mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div
+            role="group"
+            aria-label={t.filterCategory}
+            className="-mx-6 flex gap-2 overflow-x-auto scrollbar-none px-6 md:mx-0 md:overflow-visible md:px-0"
+          >
             {categories.map((c) => (
               <button
                 key={c.value}
@@ -67,27 +73,25 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
           </div>
 
           {years.length > 0 && (
-            <div role="group" aria-label={t.filterYear} className="flex flex-wrap gap-2 justify-center">
-              <button
-                type="button"
-                aria-pressed={activeYear === 'all'}
-                onClick={() => setActiveYear('all')}
-                className={filterBtnClass(activeYear === 'all')}
+            <label className="relative inline-flex shrink-0 items-center gap-1.5 self-start whitespace-nowrap font-neue text-sm text-primary md:self-auto has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+              <span aria-hidden="true" className="underline decoration-1 underline-offset-4">
+                {t.year} {activeYear === 'all' ? t.yearAll : activeYear}
+              </span>
+              <span aria-hidden="true">▾</span>
+              <select
+                aria-label={t.filterYear}
+                value={activeYear}
+                onChange={(e) => setActiveYear(e.target.value)}
+                className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
               >
-                {t.allYears}
-              </button>
-              {years.map((year) => (
-                <button
-                  key={year}
-                  type="button"
-                  aria-pressed={activeYear === String(year)}
-                  onClick={() => setActiveYear(String(year))}
-                  className={filterBtnClass(activeYear === String(year))}
-                >
-                  {year}
-                </button>
-              ))}
-            </div>
+                <option value="all">{t.allYears}</option>
+                {years.map((year) => (
+                  <option key={year} value={String(year)}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
         </div>
 

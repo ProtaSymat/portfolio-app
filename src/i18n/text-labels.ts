@@ -60,6 +60,8 @@ export const textLabels: Record<string, { label: string; a11y?: boolean; long?: 
 
   'projects.title': { label: 'Titre de la page' },
   'projects.subtitle': { label: 'Sous-titre' },
+  'projects.year': { label: 'Libellé du filtre année' },
+  'projects.yearAll': { label: 'Filtre année : valeur « toutes »' },
   'projects.none': { label: 'Message « aucun projet »' },
   'projects.discover': { label: 'Bandeau au survol d’une carte' },
 

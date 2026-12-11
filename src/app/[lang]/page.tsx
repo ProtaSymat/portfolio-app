@@ -50,7 +50,7 @@ export default async function Home({ params }: Props) {
 
   return (
     <>
-      <JsonLd data={homeSchema(lang, { dict, skills }, highlights)} />
+      <JsonLd data={homeSchema(lang, { dict, skills, skillGroups }, highlights)} />
       <HomeClient highlightImages={highlightImages} skillGroups={skillGroups} />
     </>
   )

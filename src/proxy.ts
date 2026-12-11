@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
-const DEFAULT_LOCALE = 'en'
-const PREFIXED_LOCALES = ['fr']
+const DEFAULT_LOCALE = 'fr'
+const PREFIXED_LOCALES = ['en']
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl

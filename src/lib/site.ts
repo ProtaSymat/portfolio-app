@@ -13,12 +13,12 @@ export const siteConfig = {
   shortName: 'Mathys G.',
   givenName: 'Mathys',
   familyName: 'Girault',
-  jobTitle: 'Junior Web Developer',
-  title: 'Mathys Girault — Junior Web Developer in Montpellier',
+  jobTitle: 'Développeur Web Junior',
+  title: 'Mathys Girault — Développeur Web Junior à Montpellier',
   description:
-    'Portfolio of Mathys Girault, junior full-stack web developer based in Montpellier, France. React, Next.js, TypeScript, Symfony, Laravel & WordPress projects: modern, fast and functional websites.',
-  locale: 'en_US',
-  language: 'en',
+    'Portfolio de Mathys Girault, développeur web full-stack junior basé à Montpellier. Projets React, Next.js, TypeScript, Symfony, Laravel et WordPress : des sites modernes, rapides et fonctionnels.',
+  locale: 'fr_FR',
+  language: 'fr',
   location: {
     city: 'Montpellier',
     region: 'Occitanie',

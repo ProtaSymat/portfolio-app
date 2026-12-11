@@ -103,7 +103,10 @@ export default function CustomCursor() {
       }
       kick()
     }
-    const onLeave = () => root.classList.remove('cursor-visible')
+    const onLeave = () => root.classList.remove('cursor-visible', 'cursor-down')
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') onLeave()
+    }
     const onDown = () => root.classList.add('cursor-down')
     const onUp = () => root.classList.remove('cursor-down')
     const refresh = () => {
@@ -120,6 +123,8 @@ export default function CustomCursor() {
     window.addEventListener('pointerup', onUp)
     window.addEventListener('scroll', onScroll, { passive: true })
     document.addEventListener('mouseleave', onLeave)
+    window.addEventListener('blur', onLeave)
+    document.addEventListener('visibilitychange', onVisibility)
 
     return () => {
       cancelAnimationFrame(raf)
@@ -128,6 +133,8 @@ export default function CustomCursor() {
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('scroll', onScroll)
       document.removeEventListener('mouseleave', onLeave)
+      window.removeEventListener('blur', onLeave)
+      document.removeEventListener('visibilitychange', onVisibility)
       reevaluate.current = null
       root.classList.remove('has-custom-cursor', 'cursor-visible', 'cursor-down')
       delete root.dataset.cursorMode

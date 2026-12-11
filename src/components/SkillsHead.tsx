@@ -17,6 +17,11 @@ const DISCO_CLICKS = 5
 const POKE_WINDOW = 4000
 const DISCO_MS = 6000
 const SPIN_MS = 900
+const DISCO_SPIN = 3
+const DISCO_SPIN_MIN_OUTRO = 1.5
+const DISCO_FADE_IN = 4
+const DISCO_FADE_OUT = 2.5
+const TAU = Math.PI * 2
 
 function makeLogoTexture(skill: string | null) {
   const canvas = document.createElement('canvas')
@@ -108,7 +113,17 @@ export default function SkillsHead() {
     let decal: THREE.Mesh | null = null
     const look = { x: 0, y: 0, z: 0 }
 
-    const egg = { pokes: [] as number[], spinSince: -Infinity, boingSince: -Infinity, discoUntil: 0 }
+    const egg = {
+      pokes: [] as number[],
+      spinSince: -Infinity,
+      boingSince: -Infinity,
+      discoUntil: 0,
+      level: 0,
+      spin: 0,
+      spinVel: 0,
+      outro: null as { from: number; to: number; start: number; duration: number; v0: number } | null,
+    }
+    let glow = 0
     const discoColor = new THREE.Color()
     const accentColor = new THREE.Color(ACCENT)
     const discoLogos = new THREE.Group()
@@ -117,7 +132,7 @@ export default function SkillsHead() {
       if (discoLogos.children.length) return
       const picks = ['React', 'Next.js', 'TypeScript', 'Node.js', 'Symfony', 'Laravel', 'Docker', 'Three.js', 'Figma', 'Git']
       picks.forEach((skill, i) => {
-        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textureFor(skill), transparent: true, depthWrite: false }))
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textureFor(skill), transparent: true, depthWrite: false, opacity: 0 }))
         sprite.scale.setScalar(0.28)
         sprite.userData.phase = (i / picks.length) * Math.PI * 2
         discoLogos.add(sprite)
@@ -267,12 +282,37 @@ export default function SkillsHead() {
 
         const disco = now < egg.discoUntil
         const beat = now / 1000
+        egg.level += ((disco ? 1 : 0) - egg.level) * (1 - Math.exp(-(disco ? DISCO_FADE_IN : DISCO_FADE_OUT) * dt))
+        if (egg.level < 0.001 && !disco) egg.level = 0
+        if (disco) {
+          if (egg.outro) {
+            const s = Math.min((now - egg.outro.start) / egg.outro.duration, 1)
+            egg.spinVel = egg.outro.v0 * (1 - s)
+            egg.outro = null
+          }
+          egg.spinVel = Math.min(egg.spinVel + DISCO_SPIN * DISCO_FADE_IN * dt, DISCO_SPIN)
+          egg.spin += egg.spinVel * dt
+        } else if (egg.spinVel > 0) {
+          const v0 = egg.spinVel
+          const to = Math.ceil((egg.spin + DISCO_SPIN_MIN_OUTRO) / TAU) * TAU
+          egg.outro = { from: egg.spin, to, start: now, duration: ((2 * (to - egg.spin)) / v0) * 1000, v0 }
+          egg.spinVel = 0
+        }
+        if (egg.outro) {
+          const s = Math.min((now - egg.outro.start) / egg.outro.duration, 1)
+          egg.spin = egg.outro.from + (egg.outro.to - egg.outro.from) * (2 * s - s * s)
+          if (s >= 1) {
+            egg.outro = null
+            egg.spin = 0
+          }
+        }
+        const k = egg.level
         head.rotation.set(
-          look.x + (disco ? Math.sin(beat * 6) * 0.15 : 0),
-          look.y + spin + (disco ? beat * 3 : 0),
-          look.z + (disco ? Math.sin(beat * 6 + 1) * 0.2 : 0)
+          look.x + Math.sin(beat * 6) * 0.15 * k,
+          look.y + spin + egg.spin,
+          look.z + Math.sin(beat * 6 + 1) * 0.2 * k
         )
-        head.position.y = 0.25 + (disco ? Math.abs(Math.sin(beat * 6)) * 0.18 : 0)
+        head.position.y = 0.25 + Math.abs(Math.sin(beat * 6)) * 0.18 * k
 
         const t = (now - skillHover.since) / 1000
         const bounce = skillHover.active ? Math.exp(-6 * t) * Math.sin(t * 22) * 0.05 : 0
@@ -280,19 +320,19 @@ export default function SkillsHead() {
         const boing = tb < 3 ? Math.exp(-5 * tb) * Math.sin(tb * 18) * 0.22 : 0
         head.scale.set(0.75 * (1 + bounce + boing * 0.5), 0.75 * (1 + bounce - boing), 0.75 * (1 + bounce + boing * 0.5))
 
-        if (disco) {
-          discoColor.setHSL((beat * 0.6) % 1, 1, 0.5)
-          material.emissive.copy(discoColor)
-          material.emissiveIntensity = 0.55
-        } else {
-          material.emissive.copy(accentColor)
-          material.emissiveIntensity += ((skillHover.active ? 0.35 : 0) - material.emissiveIntensity) * 0.12
-        }
-        discoLogos.visible = disco
-        if (disco) {
-          discoLogos.children.forEach((sprite) => {
+        glow += ((skillHover.active ? 0.35 : 0) - glow) * 0.12
+        discoColor.setHSL((beat * 0.6) % 1, 1, 0.5)
+        material.emissive.copy(accentColor).lerp(discoColor, k)
+        material.emissiveIntensity = glow + (0.55 - glow) * k
+        discoLogos.visible = k > 0
+        if (k > 0) {
+          const radius = 0.4 + 0.6 * k
+          discoLogos.children.forEach((child) => {
+            const sprite = child as THREE.Sprite
             const a = sprite.userData.phase + beat * 1.6
-            sprite.position.set(Math.cos(a) * 0.92, 0.35 + Math.sin(a * 2) * 0.25, Math.sin(a) * 0.75)
+            sprite.position.set(Math.cos(a) * 0.92 * radius, 0.35 + Math.sin(a * 2) * 0.25 * k, Math.sin(a) * 0.75 * radius)
+            sprite.scale.setScalar(0.28 * (0.5 + 0.5 * k))
+            sprite.material.opacity = k
           })
         }
         const showLogo = skillHover.active && !skillHover.learning && decal

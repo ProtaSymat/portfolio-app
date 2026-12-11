@@ -16,7 +16,7 @@ test('mobile: swiping unlocks the header, no horizontal overflow', async ({ page
   }
   await expect(header).toHaveClass(/translate-y-0/, { timeout: 3000 })
 
-  for (const path of ['/', '/fr/projects']) {
+  for (const path of ['/', '/en/projects']) {
     await page.goto(path)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
     expect(overflow, `horizontal overflow on ${path}`).toBe(false)

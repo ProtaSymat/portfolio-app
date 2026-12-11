@@ -1,10 +1,10 @@
 import { ImageResponse } from 'next/og'
 import { OG_COLORS, OG_SIZE, loadOgAssets } from '@/lib/og'
 import { siteConfig } from '@/lib/site'
-import { isLocale, locales } from '@/i18n/config'
+import { defaultLocale, isLocale, locales } from '@/i18n/config'
 import { getServerDictionary } from '@/lib/site-texts'
 
-export const alt = `${siteConfig.name} — ${siteConfig.jobTitle} in ${siteConfig.location.city}`
+export const alt = `${siteConfig.name} — ${siteConfig.jobTitle} à ${siteConfig.location.city}`
 export const size = OG_SIZE
 export const contentType = 'image/png'
 
@@ -14,7 +14,7 @@ export function generateStaticParams() {
 
 export default async function Image({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
-  const dict = await getServerDictionary(isLocale(lang) ? lang : 'en')
+  const dict = await getServerDictionary(isLocale(lang) ? lang : defaultLocale)
   const { fonts, logoSrc } = await loadOgAssets()
 
   return new ImageResponse(

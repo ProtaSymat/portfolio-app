@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('public site', () => {
-  test('home in English, unlocked with the keyboard', async ({ page }) => {
+  test('home in French by default, unlocked with the keyboard', async ({ page }) => {
     await page.goto('/')
-    await expect(page).toHaveTitle(/Junior Web Developer/)
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page).toHaveTitle(/Développeur Web Junior/)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Mathys')
 
     const header = page.locator('header')
@@ -14,21 +14,22 @@ test.describe('public site', () => {
     await expect(header).toHaveClass(/translate-y-0/, { timeout: 3000 })
   })
 
-  test('French version and language switch', async ({ page }) => {
-    await page.goto('/fr')
-    await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
-    await expect(page).toHaveTitle(/Développeur Web Junior/)
-
-    await page.goto('/fr/projects')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('MES PROJETS')
-    await page.getByRole('link', { name: 'English version' }).click()
-    await expect(page).toHaveURL(/\/projects$/)
+  test('English version and language switch', async ({ page }) => {
+    await page.goto('/en')
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('MY PROJECTS')
+    await expect(page).toHaveTitle(/Junior Web Developer/)
+
+    await page.goto('/en/projects')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PROJECTS')
+    await page.getByRole('link', { name: 'Version française' }).click()
+    await expect(page).toHaveURL(/\/projects$/)
+    await expect(page).not.toHaveURL(/\/en\//)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PROJETS')
   })
 
-  test('/en/* redirects to the canonical un-prefixed URL', async ({ page }) => {
-    const response = await page.goto('/en/projects')
+  test('/fr/* redirects to the canonical un-prefixed URL', async ({ page }) => {
+    const response = await page.goto('/fr/projects')
     expect(response?.url()).toMatch(/\/projects$/)
     expect(new URL(response!.url()).pathname).toBe('/projects')
   })
@@ -41,7 +42,7 @@ test.describe('public site', () => {
     await cards.first().click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(firstTitle!, { timeout: 10_000 })
 
-    const next = page.getByRole('link', { name: /^Next: / })
+    const next = page.getByRole('link', { name: /^Suivant : / })
     if (await next.count()) {
       const before = page.url()
       await next.click()
@@ -52,19 +53,19 @@ test.describe('public site', () => {
   test('category filter', async ({ page }) => {
     await page.goto('/projects')
     const all = await page.locator('main ul li').count()
-    await page.getByRole('button', { name: 'Professional' }).click()
-    await expect(page.getByRole('button', { name: 'Professional' })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Professionnel' }).click()
+    await expect(page.getByRole('button', { name: 'Professionnel' })).toHaveAttribute('aria-pressed', 'true')
     expect(await page.locator('main ul li').count()).toBeLessThanOrEqual(all)
   })
 
   test('unknown pages return a localized 404', async ({ page }) => {
-    const en = await page.goto('/this-page-does-not-exist')
-    expect(en?.status()).toBe(404)
-    await expect(page.getByText('This page doesn’t exist')).toBeVisible()
-
-    const fr = await page.goto('/fr/projects/nope-nope')
+    const fr = await page.goto('/this-page-does-not-exist')
     expect(fr?.status()).toBe(404)
     await expect(page.getByText('Cette page n’existe pas')).toBeVisible()
+
+    const en = await page.goto('/en/projects/nope-nope')
+    expect(en?.status()).toBe(404)
+    await expect(page.getByText('This page doesn’t exist')).toBeVisible()
   })
 
   test('gallery lightbox opens and closes with the keyboard', async ({ page }) => {

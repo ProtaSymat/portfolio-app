@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import * as Sentry from '@sentry/nextjs'
 import { consume, getClientIp, RULES } from '@/lib/rate-limit'
-import { isLocale } from '@/i18n/config'
+import { defaultLocale, isLocale } from '@/i18n/config'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
   }
 
   const from = process.env.RESEND_FROM || 'Portfolio <onboarding@resend.dev>'
-  const locale = typeof body.locale === 'string' && isLocale(body.locale) ? body.locale : 'en'
+  const locale = typeof body.locale === 'string' && isLocale(body.locale) ? body.locale : defaultLocale
   const resend = new Resend(apiKey)
 
   const { error } = await resend.emails.send({
