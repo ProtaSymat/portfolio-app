@@ -14,7 +14,7 @@ npm run typecheck
 npm run test:e2e            # Playwright (after `npm run build`)
 ```
 
-Copy `.env.example` to `.env` and fill it in. 
+Copy `.env.example` to `.env` and fill it in.
 
 ## Environment variables
 
