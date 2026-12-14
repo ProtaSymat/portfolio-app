@@ -89,3 +89,19 @@ model SiteText {
   @@id([key, locale])
   @@map("site_texts")
 }
+
+model Redirect {
+  id          Int       @id @default(autoincrement())
+  source      String    @unique
+  destination String
+  permanent   Boolean   @default(true)
+  enabled     Boolean   @default(true)
+  auto        Boolean   @default(false)
+  note        String?
+  hits        Int       @default(0)
+  lastHitAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("redirects")
+}

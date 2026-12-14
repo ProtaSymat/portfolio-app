@@ -15,6 +15,7 @@ import {
 } from '@/lib/projects'
 import { htmlToText, sanitizeDescription, truncate } from '@/lib/html'
 import { projectSchema } from '@/lib/structured-data'
+import { parseProjectContent, splitTitle, withoutAccents } from '@/lib/project-content'
 import { siteConfig } from '@/lib/site'
 import { socialMetadata } from '@/lib/metadata'
 import { isLocale, localePath, locales, type Locale } from '@/i18n/config'
@@ -90,6 +91,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+function CapsText({ text }: { text: string }) {
+  const plain = withoutAccents(text)
+  if (plain === text) return <>{text}</>
+  return (
+    <>
+      <span aria-hidden="true">{plain}</span>
+      <span className="sr-only">{text}</span>
+    </>
+  )
+}
+
 export default async function ProjectPage({ params }: Props) {
   const { lang, slug } = await params
   if (!isLocale(lang)) notFound()
@@ -116,150 +128,264 @@ export default async function ProjectPage({ params }: Props) {
     alt: imageAlt(project, src, dict.project.screenshot(title, i + 1)),
   }))
 
+  const { name, tagline } = splitTitle(title)
+  const content = descriptionHtml ? parseProjectContent(descriptionHtml) : null
+  const nextName = nextProject ? splitTitle(nextProject.title).name : null
+  const titleSize =
+    name.length > 22
+      ? 'text-[26px] sm:text-5xl lg:text-6xl'
+      : 'text-[30px] sm:text-6xl lg:text-8xl'
+
   return (
     <>
       <JsonLd data={projectSchema(lang, { dict, skills }, project, plainDescription, descriptionLang)} />
       <Header />
-      <main className="min-h-screen py-16 md:py-20 px-4 md:px-6">
-        <article className="border border-primary p-6 md:p-10 lg:p-16">
-          <nav aria-label="Breadcrumb" className="mb-6 text-xs uppercase tracking-widest text-slate-500">
-            <ol className="flex flex-wrap items-center gap-2">
-              <li><Link href={href('/')} className="hover:text-primary hover:underline">{dict.meta.homeBreadcrumb}</Link></li>
-              <li aria-hidden="true">/</li>
-              <li><Link href={href('/projects')} className="hover:text-primary hover:underline">{dict.meta.projectsBreadcrumb}</Link></li>
-              <li aria-hidden="true">/</li>
-              <li aria-current="page" className="text-primary font-semibold truncate max-w-[50vw]">{title}</li>
-            </ol>
-          </nav>
+      <main className="min-h-screen">
+        <article>
+          <header className="relative overflow-hidden bg-primary pt-14 text-secondary">
+            <svg
+              viewBox="0 0 1440 560"
+              preserveAspectRatio="xMidYMid slice"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            >
+              <g fill="none" stroke="currentColor" strokeOpacity="0.13" strokeWidth="1.2">
+                <path d="M860 300c0-140 150-230 320-210s290 120 270 240-190 210-340 190-250-90-250-220z" />
+                <path d="M920 300c0-105 115-170 245-155s220 90 205 180-145 155-260 142-190-67-190-167z" />
+                <path d="M985 302c0-70 80-115 170-104s150 60 140 122-100 105-178 96-132-45-132-114z" />
+                <path d="M1050 305c0-38 45-62 95-56s82 32 77 66-55 57-98 52-74-25-74-62z" />
+                <path d="M-40 520c120-90 260-110 400-60s230 40 320-20" />
+                <path d="M-40 470c130-90 280-120 420-70s220 30 310-30" />
+                <path d="M-40 420c140-90 300-130 440-80s210 20 300-40" />
+              </g>
+              <g stroke="currentColor" strokeOpacity="0.35" strokeWidth="1">
+                <line x1="1000" y1="250" x2="1120" y2="210" />
+                <line x1="1120" y1="210" x2="1240" y2="290" />
+                <line x1="1240" y1="290" x2="1150" y2="380" />
+                <line x1="1150" y1="380" x2="1000" y2="250" />
+                <line x1="1240" y1="290" x2="1350" y2="230" />
+              </g>
+              <g fill="currentColor" fillOpacity="0.8">
+                <circle cx="1000" cy="250" r="5" />
+                <circle cx="1120" cy="210" r="7" />
+                <circle cx="1240" cy="290" r="5" />
+                <circle cx="1150" cy="380" r="6" />
+                <circle cx="1350" cy="230" r="4" />
+              </g>
+              <circle cx="1120" cy="210" r="18" fill="none" stroke="#C23A3A" strokeWidth="2" />
+            </svg>
 
-          <div className="flex items-center justify-between mb-6 md:hidden">
-            <Link href={href('/projects')} className="text-primary text-sm font-semibold uppercase tracking-widest py-2">
-              {dict.project.back}
-            </Link>
-            {nextProject && (
-              <Link href={href(`/projects/${nextProject.slug}`)} className="text-slate-500 text-sm font-semibold uppercase tracking-widest py-2">
-                {dict.project.next} →
-              </Link>
-            )}
-          </div>
+            <div className="relative mx-auto flex max-w-[1280px] flex-col px-5 pt-10 pb-14 md:min-h-[544px] md:px-10 md:pt-12 md:pb-16">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-xs uppercase tracking-widest text-[#a9ab9c]">
+                <nav aria-label="Breadcrumb">
+                  <ol className="flex flex-wrap items-center gap-2">
+                    <li>
+                      <Link href={href('/projects')} className="hover:text-secondary hover:underline">
+                        {dict.meta.projectsBreadcrumb}
+                      </Link>
+                    </li>
+                    <li aria-hidden="true">/</li>
+                    <li>{categoryLabel}</li>
+                    {project.year && (
+                      <>
+                        <li aria-hidden="true">/</li>
+                        <li>
+                          <time dateTime={String(project.year)}>{project.year}</time>
+                        </li>
+                      </>
+                    )}
+                  </ol>
+                </nav>
+                <div className="flex gap-7 font-semibold">
+                  <Link href={href('/projects')} className="py-2 text-secondary hover:underline">
+                    {dict.project.back}
+                  </Link>
+                  {nextProject && (
+                    <Link
+                      href={href(`/projects/${nextProject.slug}`)}
+                      aria-label={dict.project.nextTo(nextProject.title)}
+                      className="py-2 hover:text-secondary hover:underline"
+                    >
+                      {dict.project.next} →
+                    </Link>
+                  )}
+                </div>
+              </div>
 
-          <header className="flex items-start justify-between mb-8 md:mb-10">
-            <div className="flex-1 min-w-0">
-              {project.highlight && (
-                <span className="text-xs uppercase tracking-widest text-white bg-primary px-3 py-1 mb-4 inline-block">
-                  {dict.project.featured}
-                </span>
-              )}
-              <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black font-akira text-primary mb-3 leading-tight break-words">
-                {title}
+              <h1
+                className={`mt-14 max-w-[900px] font-akira uppercase leading-[0.92] break-words md:mt-[88px] ${titleSize}`}
+              >
+                <CapsText text={name} />
               </h1>
-              <p className="flex items-center gap-3">
-                <span className="text-xs md:text-sm uppercase tracking-widest text-slate-500 font-semibold">
-                  {dict.project.categoryProject(categoryLabel)}
-                </span>
-                {project.year && (
-                  <time dateTime={String(project.year)} className="text-xs md:text-sm text-slate-500">
-                    · {project.year}
-                  </time>
-                )}
-              </p>
-            </div>
+              {tagline && (
+                <p className="mt-5 max-w-[640px] font-neue text-lg leading-snug text-[#e4e5d6] md:text-[26px]">
+                  {tagline}
+                </p>
+              )}
 
-            <div className="hidden md:flex flex-col items-end gap-4 min-w-fit ml-8">
-              <Link href={href('/projects')} className="flex items-center gap-2 text-primary hover:underline text-sm font-semibold uppercase tracking-widest">
-                {dict.project.back}
-              </Link>
-              {nextProject && (
-                <Link
-                  href={href(`/projects/${nextProject.slug}`)}
-                  className="flex items-center gap-2 text-slate-500 hover:text-primary hover:underline text-sm font-semibold uppercase tracking-widest transition-colors text-right"
-                >
-                  {dict.project.nextTo(nextProject.title)} →
-                </Link>
+              {(project.githubUrl || project.liveUrl) && (
+                <div className="mt-10 flex flex-wrap gap-3">
+                  {project.githubUrl && (
+                    <a
+                      href={project.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={dict.project.github(title)}
+                      className="border border-secondary px-[22px] py-3.5 text-[13px] font-semibold uppercase tracking-widest text-secondary transition-colors hover:bg-secondary hover:text-primary"
+                    >
+                      GitHub ↗
+                    </a>
+                  )}
+                  {project.liveUrl && (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={dict.project.liveAria(title)}
+                      className="border border-secondary bg-secondary px-[22px] py-3.5 text-[13px] font-semibold uppercase tracking-widest text-primary transition-opacity hover:opacity-80"
+                    >
+                      {dict.project.live}
+                    </a>
+                  )}
+                </div>
               )}
             </div>
           </header>
 
-          {project.techStack.length > 0 && (
-            <section aria-labelledby="tech-title" className="mb-8 md:mb-10">
-              <h2 id="tech-title" className="text-xs uppercase tracking-widest text-slate-500 font-semibold mb-3">
-                {dict.project.technologies}
-              </h2>
-              <ul className="flex flex-wrap gap-2">
-                {project.techStack.map((tech) => (
-                  <li key={tech} className="px-3 md:px-4 py-1.5 md:py-2 border border-primary text-primary text-xs md:text-sm font-semibold uppercase tracking-wide">
-                    {tech}
+          <div className="mx-auto max-w-[1280px] px-5 py-12 md:px-10 md:py-16">
+            {gallery.length > 0 && (
+              <section aria-labelledby="gallery-title" className="mb-10 md:mb-12">
+                <h2 id="gallery-title" className="sr-only">
+                  {dict.project.screenshots(title)}
+                </h2>
+                <GalleryGrid images={gallery} title={title} />
+              </section>
+            )}
+
+            {content && content.figures.length > 0 && (
+              <ul
+                aria-label={dict.project.keyFigures}
+                className="mb-12 grid grid-cols-2 gap-px border border-primary bg-primary md:mb-14 md:grid-cols-4"
+              >
+                {content.figures.map((figure) => (
+                  <li key={figure.value} className="bg-secondary px-5 py-5 md:px-6">
+                    <span className="block font-akira text-2xl md:text-[34px] leading-tight">{figure.value}</span>
+                    <span className="mt-1.5 block text-xs uppercase tracking-widest text-slate-500">{figure.label}</span>
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
+            )}
 
-          {(project.githubUrl || project.liveUrl) && (
-            <div className="flex flex-wrap gap-3 mb-8 md:mb-10">
-              {project.githubUrl && (
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={dict.project.github(title)}
-                  className="px-4 md:px-6 py-2.5 md:py-3 border border-primary text-primary hover:bg-primary hover:text-white transition-all font-semibold uppercase tracking-widest text-xs md:text-sm"
-                >
-                  GitHub
-                </a>
-              )}
-              {project.liveUrl && (
-                <a
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={dict.project.liveAria(title)}
-                  className="px-4 md:px-6 py-2.5 md:py-3 bg-primary text-white hover:opacity-80 transition-all font-semibold uppercase tracking-widest text-xs md:text-sm"
-                >
-                  {dict.project.live}
-                </a>
-              )}
-            </div>
-          )}
-
-          {descriptionHtml && (
-            <section aria-labelledby="description-title">
-              <div className="border-t border-primary my-8 md:my-10" />
-              <div className="mb-8 md:mb-10">
-                <h2 id="description-title" className="text-xs uppercase tracking-widest text-slate-500 font-semibold mb-3 md:mb-4">
-                  {dict.project.about}
-                </h2>
+            <div className="flex flex-wrap items-start gap-12 lg:gap-16">
+              <div className="min-w-0 flex-[999_1_560px]" lang={descriptionLang}>
                 {!description.translated && dict.project.untranslated && (
-                  <p className="text-xs italic text-slate-500 mb-3">{dict.project.untranslated}</p>
+                  <p className="mb-4 text-xs italic text-slate-500">{dict.project.untranslated}</p>
                 )}
-                <div
-                  lang={descriptionLang}
-                  className="project-description text-sm md:text-lg text-slate-700 leading-relaxed max-w-4xl"
-                  dangerouslySetInnerHTML={{ __html: descriptionHtml }}
-                />
+                {content && content.intro.length > 0 && (
+                  <div className="project-lead" dangerouslySetInnerHTML={{ __html: content.intro.join('') }} />
+                )}
+                {content?.sections.map((section, sectionIndex) => {
+                  let itemNumber = 0
+                  return (
+                    <section key={sectionIndex} aria-labelledby={`section-${sectionIndex}`} className="mt-14">
+                      <h2
+                        id={`section-${sectionIndex}`}
+                        className="border-b border-primary pb-3.5 font-akira text-lg uppercase md:text-[22px]"
+                      >
+                        <CapsText text={section.title} />
+                      </h2>
+                      {section.blocks.map((block, blockIndex) => {
+                        if (block.kind === 'item') {
+                          itemNumber++
+                          return (
+                            <div
+                              key={blockIndex}
+                              className="grid grid-cols-[44px_minmax(0,1fr)] border-b border-[#cfd0c4] py-6 md:grid-cols-[64px_minmax(0,1fr)] md:py-[26px]"
+                            >
+                              <span aria-hidden="true" className="font-neue-semibold text-[15px] text-accent">
+                                {String(itemNumber).padStart(2, '0')}
+                              </span>
+                              <div>
+                                <h3 className="text-[17px] font-bold md:text-[19px]">{block.item.label}</h3>
+                                <div
+                                  className="project-description mt-2 text-[15px] leading-[1.7] text-slate-700 md:text-base"
+                                  dangerouslySetInnerHTML={{ __html: block.item.html }}
+                                />
+                              </div>
+                            </div>
+                          )
+                        }
+                        return (
+                          <div
+                            key={blockIndex}
+                            className={
+                              block.kind === 'list'
+                                ? 'project-checklist text-[15px] md:text-base'
+                                : 'project-description mt-5 text-[15px] leading-[1.7] text-slate-700 md:text-base'
+                            }
+                            dangerouslySetInnerHTML={{ __html: block.html }}
+                          />
+                        )
+                      })}
+                    </section>
+                  )
+                })}
               </div>
-            </section>
-          )}
 
-          {gallery.length > 0 && (
-            <section aria-labelledby="gallery-title">
-              <h2 id="gallery-title" className="sr-only">
-                {dict.project.screenshots(title)}
-              </h2>
-              <GalleryGrid images={gallery} title={title} />
-            </section>
-          )}
-
-          {nextProject && (
-            <div className="mt-10 pt-6 border-t border-primary md:hidden">
-              <Link
-                href={href(`/projects/${nextProject.slug}`)}
-                className="flex items-center justify-between gap-4 text-slate-500 hover:text-primary transition-colors"
-              >
-                <span className="text-xs uppercase tracking-widest font-semibold">{dict.project.nextProject}</span>
-                <span className="text-sm font-semibold uppercase tracking-widest text-right">{nextProject.title} →</span>
-              </Link>
+              <aside aria-label={dict.project.details} className="min-w-0 flex-[1_1_300px] border border-primary">
+                <dl>
+                  <div className="grid grid-cols-2 gap-3 border-b border-primary px-[22px] py-[18px]">
+                    <div>
+                      <dt className="text-[11px] uppercase tracking-widest text-slate-500">{dict.project.type}</dt>
+                      <dd className="mt-1.5 font-semibold">{categoryLabel}</dd>
+                    </div>
+                    {project.year && (
+                      <div>
+                        <dt className="text-[11px] uppercase tracking-widest text-slate-500">{dict.project.year}</dt>
+                        <dd className="mt-1.5 font-semibold">{project.year}</dd>
+                      </div>
+                    )}
+                  </div>
+                  {project.techStack.length > 0 && (
+                    <div className="px-[22px] py-[18px]">
+                      <dt className="text-[11px] uppercase tracking-widest text-slate-500">{dict.project.technologies}</dt>
+                      <dd className="mt-3">
+                        <ul className="flex flex-wrap gap-1.5">
+                          {project.techStack.map((tech) => (
+                            <li key={tech} className="border border-primary px-2 py-1 text-xs font-semibold">
+                              {tech}
+                            </li>
+                          ))}
+                        </ul>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </aside>
             </div>
+          </div>
+
+          {nextProject && nextName && (
+            <Link
+              href={href(`/projects/${nextProject.slug}`)}
+              aria-label={dict.project.nextTo(nextProject.title)}
+              className="group block border-t border-primary"
+            >
+              <span className="mx-auto flex max-w-[1280px] items-center justify-between gap-6 px-5 py-10 md:px-10 md:py-14">
+                <span className="min-w-0">
+                  <span className="block text-xs uppercase tracking-widest text-slate-500">{dict.project.nextProject}</span>
+                  <span className="mt-2.5 block font-akira text-2xl uppercase leading-none break-words transition-colors group-hover:text-accent sm:text-4xl lg:text-[56px]">
+                    <CapsText text={nextName} />
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="font-akira text-2xl transition-transform group-hover:translate-x-2 sm:text-4xl lg:text-[56px]"
+                >
+                  →
+                </span>
+              </span>
+            </Link>
           )}
         </article>
       </main>

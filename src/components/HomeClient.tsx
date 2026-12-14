@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { LazyMotion, MotionConfig, domAnimation, m } from 'framer-motion'
 
 import Header from '@/components/Header'
@@ -27,7 +27,6 @@ export default function HomeClient({
   const { dict } = useI18n()
   const [isUnlocked, setIsUnlocked] = useState(false)
   const handleUnlock = useCallback(() => setIsUnlocked(true), [])
-  const cartoRef = useRef<HTMLDivElement>(null)
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -55,8 +54,8 @@ export default function HomeClient({
               </div>
             </section>
 
-            <div ref={cartoRef} className="relative isolate bg-secondary">
-              <CartoLines wrapperRef={cartoRef} />
+            <div className="relative isolate bg-secondary">
+              <CartoLines />
               <section aria-labelledby="about-title" className="lg:min-h-screen relative overflow-hidden">
                 <div className="relative z-10 md:pt-14 pt-0">
                   <m.div

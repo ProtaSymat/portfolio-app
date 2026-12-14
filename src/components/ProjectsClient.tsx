@@ -133,16 +133,16 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
                     </div>
                   </div>
 
-                  <div className="relative flex flex-1 flex-col gap-3 bg-primary px-6 pt-12 pb-8">
+                  <div className="relative flex flex-1 flex-col gap-3 bg-primary px-6 pt-12 pb-6">
                     {project.year && (
                       <span className="absolute top-0 right-0 bg-secondary px-4 py-1.5 text-sm text-primary">
                         {project.year}
                       </span>
                     )}
-                    <h2 className="line-clamp-2 text-2xl font-bold leading-tight text-white" title={project.title}>
+                    <h2 className="line-clamp-2 min-h-[2lh] text-2xl font-bold leading-tight text-white" title={project.title}>
                       {project.title}
                     </h2>
-                    <span className="truncate text-sm uppercase tracking-widest text-slate-400 font-semibold">
+                    <span className="mt-auto truncate text-sm uppercase tracking-widest text-slate-400 font-semibold">
                       {dict.categories[project.category]}
                     </span>
                   </div>

@@ -9,6 +9,7 @@ import {
   revalidatePublicPages,
   unusedImages,
 } from '@/lib/project-input'
+import { redirectProjectSlug } from '@/lib/redirects'
 
 type Context = { params: Promise<{ id: string }> }
 
@@ -38,10 +39,15 @@ export async function PUT(request: NextRequest, { params }: Context) {
   if (!parsed.ok) return NextResponse.json({ success: false, error: parsed.error }, { status: 400 })
 
   try {
-    const before = await prisma.project.findUnique({ where: { id }, select: { images: true } })
+    const before = await prisma.project.findUnique({ where: { id }, select: { images: true, slug: true } })
     if (!before) return notFound()
 
     const project = await prisma.project.update({ where: { id }, data: parsed.data })
+    if (before.slug !== project.slug) {
+      await redirectProjectSlug(before.slug, project.slug).catch((error) =>
+        console.error('Slug redirect not created', error)
+      )
+    }
     revalidatePublicPages()
 
     const removed = before.images.filter((url) => !parsed.data.images.includes(url))

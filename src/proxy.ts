@@ -1,9 +1,28 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
+import { findRedirect, recordRedirectHit } from '@/lib/redirects'
+import { isExternal } from '@/lib/redirect-rules'
 
 const DEFAULT_LOCALE = 'fr'
 const PREFIXED_LOCALES = ['en']
 
-export function proxy(request: NextRequest) {
+async function customRedirect(request: NextRequest, event: NextFetchEvent) {
+  try {
+    const match = await findRedirect(request.nextUrl.pathname)
+    if (!match) return null
+    event.waitUntil(recordRedirectHit(match.rule.id))
+    const url = isExternal(match.target) ? new URL(match.target) : new URL(match.target, request.nextUrl.origin)
+    if (!url.search && request.nextUrl.search) url.search = request.nextUrl.search
+    return NextResponse.redirect(url, match.rule.permanent ? 308 : 307)
+  } catch (error) {
+    console.error('Redirect lookup failed', error)
+    return null
+  }
+}
+
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  const redirect = await customRedirect(request, event)
+  if (redirect) return redirect
+
   const { pathname, search } = request.nextUrl
 
   if (PREFIXED_LOCALES.some((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`))) {

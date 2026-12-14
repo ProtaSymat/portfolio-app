@@ -8,6 +8,7 @@ const tabs: Tab[] = [
   { href: '/admin/dashboard', label: 'Projets', match: (p) => p.startsWith('/admin/dashboard') || p.startsWith('/admin/project') },
   { href: '/admin/skills', label: 'Compétences', match: (p) => p.startsWith('/admin/skills') },
   { href: '/admin/texts', label: 'Textes du site', match: (p) => p.startsWith('/admin/texts') },
+  { href: '/admin/redirects', label: 'Redirections', match: (p) => p.startsWith('/admin/redirects') },
   { href: '/admin/articles', label: 'Articles & SEO', match: (p) => p.startsWith('/admin/articles'), soon: true },
   { href: '/admin/status', label: 'Services', match: (p) => p.startsWith('/admin/status') },
 ]
