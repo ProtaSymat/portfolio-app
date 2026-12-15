@@ -16,12 +16,16 @@ type ProjectCard = {
   year: number | null
 }
 
-const filterBtnClass = (active: boolean) =>
-  `shrink-0 px-3 py-1.5 text-xs font-semibold uppercase tracking-widest transition-all duration-200 border ${
-    active
-      ? 'bg-primary text-white border-primary'
-      : 'bg-transparent text-primary border-primary hover:bg-primary hover:text-white'
-  }`
+const filterBtnClass = (active: boolean, fun: boolean) =>
+  fun
+    ? `shrink-0 px-3 py-1.5 text-xs font-semibold uppercase tracking-widest transition-all duration-200 border border-dashed border-accent -rotate-2 hover:rotate-2 motion-reduce:rotate-0 ${
+        active ? 'bg-accent text-white' : 'bg-transparent text-accent hover:bg-accent hover:text-white'
+      }`
+    : `shrink-0 px-3 py-1.5 text-xs font-semibold uppercase tracking-widest transition-all duration-200 border ${
+        active
+          ? 'bg-primary text-white border-primary'
+          : 'bg-transparent text-primary border-primary hover:bg-primary hover:text-white'
+      }`
 
 export default function ProjectsClient({ projects }: { projects: ProjectCard[] }) {
   const { dict, href } = useI18n()
@@ -65,7 +69,7 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
                 type="button"
                 aria-pressed={activeCategory === c.value}
                 onClick={() => setActiveCategory(c.value)}
-                className={filterBtnClass(activeCategory === c.value)}
+                className={filterBtnClass(activeCategory === c.value, c.value === 'fun')}
               >
                 {c.label}
               </button>
@@ -134,6 +138,14 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
                   </div>
 
                   <div className="relative flex flex-1 flex-col gap-3 bg-primary px-6 pt-12 pb-6">
+                    {project.category === 'fun' && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-3 left-6 -rotate-3 border border-dashed border-white bg-accent px-3 py-1 text-xs font-semibold uppercase tracking-widest text-white transition-transform duration-300 group-hover:rotate-3 motion-reduce:transition-none"
+                      >
+                        {dict.categories.fun}
+                      </span>
+                    )}
                     {project.year && (
                       <span className="absolute top-0 right-0 bg-secondary px-4 py-1.5 text-sm text-primary">
                         {project.year}
@@ -142,7 +154,11 @@ export default function ProjectsClient({ projects }: { projects: ProjectCard[] }
                     <h2 className="line-clamp-2 min-h-[2lh] text-2xl font-bold leading-tight text-white" title={project.title}>
                       {project.title}
                     </h2>
-                    <span className="mt-auto truncate text-sm uppercase tracking-widest text-slate-400 font-semibold">
+                    <span
+                      className={`mt-auto truncate text-sm uppercase tracking-widest font-semibold ${
+                        project.category === 'fun' ? 'text-red-300' : 'text-slate-400'
+                      }`}
+                    >
                       {dict.categories[project.category]}
                     </span>
                   </div>

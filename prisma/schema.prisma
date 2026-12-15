@@ -11,6 +11,7 @@ enum ProjectCategory {
   personal
   professional
   academic
+  fun
 }
 
 model Project {

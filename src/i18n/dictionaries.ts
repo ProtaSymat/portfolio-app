@@ -83,7 +83,7 @@ const en = {
     shown: (n: number) => `${n} project${n > 1 ? 's' : ''} shown`,
     preview: (title: string, category: string) => `${title} — ${category} project preview`,
   },
-  categories: { personal: 'Personal', professional: 'Professional', academic: 'Academic' },
+  categories: { personal: 'Personal', professional: 'Professional', academic: 'Academic', fun: 'Fun' },
   project: {
     back: '← Back',
     next: 'Next',
@@ -96,6 +96,7 @@ const en = {
     year: 'Year',
     details: 'Project details',
     keyFigures: 'Key figures',
+    gallery: 'Gallery',
     about: 'About the project',
     screenshots: (title: string) => `Screenshots of ${title}`,
     screenshot: (title: string, n: number) => `${title} — screenshot ${n}`,
@@ -206,7 +207,7 @@ const fr: Dictionary = {
     shown: (n) => `${n} projet${n > 1 ? 's' : ''} affiché${n > 1 ? 's' : ''}`,
     preview: (title, category) => `${title} — aperçu du projet ${category.toLowerCase()}`,
   },
-  categories: { personal: 'Personnel', professional: 'Professionnel', academic: 'Académique' },
+  categories: { personal: 'Personnel', professional: 'Professionnel', academic: 'Académique', fun: 'Ludique' },
   project: {
     back: '← Retour',
     next: 'Suivant',
@@ -219,6 +220,7 @@ const fr: Dictionary = {
     year: 'Année',
     details: 'Fiche du projet',
     keyFigures: 'Chiffres clés',
+    gallery: 'Galerie',
     about: 'À propos du projet',
     screenshots: (title) => `Captures d’écran de ${title}`,
     screenshot: (title, n) => `${title} — capture ${n}`,

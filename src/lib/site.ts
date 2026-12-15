@@ -59,6 +59,7 @@ export const categoryLabels = {
   personal: 'Personal',
   professional: 'Professional',
   academic: 'Academic',
+  fun: 'Fun',
 } as const
 
 export type ProjectCategoryKey = keyof typeof categoryLabels

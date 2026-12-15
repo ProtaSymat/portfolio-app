@@ -265,6 +265,7 @@ export default function ProjectForm({ project }: { project?: Project }) {
                 <option value="personal">Personnel</option>
                 <option value="professional">Professionnel</option>
                 <option value="academic">Académique</option>
+                <option value="fun">Ludique (jeux, expériences…)</option>
               </select>
             </div>
             <div>

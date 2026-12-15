@@ -253,15 +253,6 @@ export default async function ProjectPage({ params }: Props) {
           </header>
 
           <div className="mx-auto max-w-[1280px] px-5 py-12 md:px-10 md:py-16">
-            {gallery.length > 0 && (
-              <section aria-labelledby="gallery-title" className="mb-10 md:mb-12">
-                <h2 id="gallery-title" className="sr-only">
-                  {dict.project.screenshots(title)}
-                </h2>
-                <GalleryGrid images={gallery} title={title} />
-              </section>
-            )}
-
             {content && content.figures.length > 0 && (
               <ul
                 aria-label={dict.project.keyFigures}
@@ -363,6 +354,21 @@ export default async function ProjectPage({ params }: Props) {
                 </dl>
               </aside>
             </div>
+
+            {gallery.length > 0 && (
+              <section aria-labelledby="gallery-title" className="mt-16 md:mt-20">
+                <h2
+                  id="gallery-title"
+                  className="mb-6 flex items-baseline justify-between gap-4 border-b border-primary pb-3.5 md:mb-8"
+                >
+                  <span className="font-akira text-lg uppercase md:text-[22px]">{dict.project.gallery}</span>
+                  <span aria-hidden="true" className="font-neue-semibold text-sm text-slate-500">
+                    {String(gallery.length).padStart(2, '0')}
+                  </span>
+                </h2>
+                <GalleryGrid images={gallery} title={title} />
+              </section>
+            )}
           </div>
 
           {nextProject && nextName && (
