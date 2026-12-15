@@ -15,6 +15,7 @@ export type ProjectInput = {
   techStack: string[]
   images: string[]
   imageAlts: string[]
+  galleryHidden: string[]
   thumbnail: string | null
   githubUrl: string | null
   liveUrl: string | null
@@ -102,6 +103,8 @@ export function parseProjectInput(body: unknown): Result {
 
   const rawAlts = Array.isArray(b.imageAlts) ? b.imageAlts : []
   const imageAlts = images.map((_, i) => String(rawAlts[i] ?? '').trim().slice(0, 200))
+  const rawHidden = Array.isArray(b.galleryHidden) ? b.galleryHidden : []
+  const galleryHidden = images.filter((url) => rawHidden.includes(url))
 
   const thumbnail = optionalUrl(b.thumbnail, 'Thumbnail')
   if ('error' in thumbnail) return { ok: false, error: thumbnail.error }
@@ -136,6 +139,7 @@ export function parseProjectInput(body: unknown): Result {
       techStack,
       images,
       imageAlts,
+      galleryHidden,
       thumbnail: thumbnail.value,
       githubUrl: githubUrl.value,
       liveUrl: liveUrl.value,

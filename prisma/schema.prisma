@@ -24,6 +24,7 @@ model Project {
   techStack     String[]
   images        String[]
   imageAlts     String[]        @default([])
+  galleryHidden String[]        @default([])
   thumbnail     String?
   githubUrl     String?
   liveUrl       String?

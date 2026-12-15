@@ -38,7 +38,11 @@ function initialImages(project?: Project): UploadedImage[] {
     project.thumbnail && !project.images.includes(project.thumbnail)
       ? [project.thumbnail, ...project.images]
       : project.images
-  return urls.map((url) => ({ url, alt: project.imageAlts[project.images.indexOf(url)] ?? '' }))
+  return urls.map((url) => ({
+    url,
+    alt: project.imageAlts[project.images.indexOf(url)] ?? '',
+    inGallery: !project.galleryHidden.includes(url),
+  }))
 }
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
@@ -107,6 +111,7 @@ export default function ProjectForm({ project }: { project?: Project }) {
           techStack: formData.techStack.split(',').map((t) => t.trim()).filter(Boolean),
           images: formData.images.map((i) => i.url),
           imageAlts: formData.images.map((i) => i.alt),
+          galleryHidden: formData.images.filter((i) => !i.inGallery).map((i) => i.url),
           thumbnail: null, // the cover is simply the first image
         }),
       })

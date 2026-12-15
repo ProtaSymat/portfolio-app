@@ -123,7 +123,11 @@ export default async function ProjectPage({ params }: Props) {
   const plainDescription = description.html ? htmlToText(description.html) : ''
   const descriptionLang: Locale = description.translated ? lang : 'en'
   const cover = getCover(project)
-  const gallery = ([...new Set([cover, ...project.images].filter(Boolean))] as string[]).map((src, i) => ({
+  const gallery = (
+    [...new Set([cover, ...project.images].filter(Boolean))].filter(
+      (src) => !project.galleryHidden.includes(src!)
+    ) as string[]
+  ).map((src, i) => ({
     src,
     alt: imageAlt(project, src, dict.project.screenshot(title, i + 1)),
   }))
@@ -275,52 +279,27 @@ export default async function ProjectPage({ params }: Props) {
                 {content && content.intro.length > 0 && (
                   <div className="project-lead" dangerouslySetInnerHTML={{ __html: content.intro.join('') }} />
                 )}
-                {content?.sections.map((section, sectionIndex) => {
-                  let itemNumber = 0
-                  return (
-                    <section key={sectionIndex} aria-labelledby={`section-${sectionIndex}`} className="mt-14">
-                      <h2
-                        id={`section-${sectionIndex}`}
-                        className="border-b border-primary pb-3.5 font-akira text-lg uppercase md:text-[22px]"
-                      >
-                        <CapsText text={section.title} />
-                      </h2>
-                      {section.blocks.map((block, blockIndex) => {
-                        if (block.kind === 'item') {
-                          itemNumber++
-                          return (
-                            <div
-                              key={blockIndex}
-                              className="grid grid-cols-[44px_minmax(0,1fr)] border-b border-[#cfd0c4] py-6 md:grid-cols-[64px_minmax(0,1fr)] md:py-[26px]"
-                            >
-                              <span aria-hidden="true" className="font-neue-semibold text-[15px] text-accent">
-                                {String(itemNumber).padStart(2, '0')}
-                              </span>
-                              <div>
-                                <h3 className="text-[17px] font-bold md:text-[19px]">{block.item.label}</h3>
-                                <div
-                                  className="project-description mt-2 text-[15px] leading-[1.7] text-slate-700 md:text-base"
-                                  dangerouslySetInnerHTML={{ __html: block.item.html }}
-                                />
-                              </div>
-                            </div>
-                          )
+                {content?.sections.map((section, sectionIndex) => (
+                  <section key={sectionIndex} aria-labelledby={`section-${sectionIndex}`} className="mt-14">
+                    <h2
+                      id={`section-${sectionIndex}`}
+                      className="border-b border-primary pb-3.5 font-akira text-lg uppercase md:text-[22px]"
+                    >
+                      <CapsText text={section.title} />
+                    </h2>
+                    {section.blocks.map((block, blockIndex) => (
+                      <div
+                        key={blockIndex}
+                        className={
+                          block.kind === 'list'
+                            ? 'project-checklist text-[15px] md:text-base'
+                            : 'project-description mt-5 text-[15px] leading-[1.7] text-slate-700 md:text-base'
                         }
-                        return (
-                          <div
-                            key={blockIndex}
-                            className={
-                              block.kind === 'list'
-                                ? 'project-checklist text-[15px] md:text-base'
-                                : 'project-description mt-5 text-[15px] leading-[1.7] text-slate-700 md:text-base'
-                            }
-                            dangerouslySetInnerHTML={{ __html: block.html }}
-                          />
-                        )
-                      })}
-                    </section>
-                  )
-                })}
+                        dangerouslySetInnerHTML={{ __html: block.html }}
+                      />
+                    ))}
+                  </section>
+                ))}
               </div>
 
               <aside aria-label={dict.project.details} className="min-w-0 flex-[1_1_300px] border border-primary">

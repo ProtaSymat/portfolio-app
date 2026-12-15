@@ -10,7 +10,7 @@ const WEB_FORMATS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'])
 type Signature = { cloudName: string; apiKey: string; folder: string; timestamp: number; signature: string }
 type Upload = { id: string; name: string; progress: number; error?: string }
 
-export type UploadedImage = { url: string; alt: string }
+export type UploadedImage = { url: string; alt: string; inGallery: boolean }
 
 type Props = {
   images: UploadedImage[]
@@ -116,7 +116,7 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
     )
 
     const uploaded = results.filter((u): u is string => Boolean(u))
-    if (uploaded.length) onChange([...imagesRef.current, ...uploaded.map((url) => ({ url, alt: '' }))])
+    if (uploaded.length) onChange([...imagesRef.current, ...uploaded.map((url) => ({ url, alt: '', inGallery: true }))])
     setUploads((prev) => prev.filter((u) => !batch.some((b) => b.id === u.id) || u.error))
     onBusyChange?.(false)
   }
@@ -132,6 +132,8 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
   const remove = (index: number) => onChange(images.filter((_, i) => i !== index))
   const setAlt = (index: number, alt: string) =>
     onChange(images.map((img, i) => (i === index ? { ...img, alt } : img)))
+  const toggleGallery = (index: number) =>
+    onChange(images.map((img, i) => (i === index ? { ...img, inGallery: !img.inGallery } : img)))
 
   const addUrl = () => {
     const url = urlInput.trim()
@@ -144,7 +146,7 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
       setMessage('Cette image est déjà dans la liste')
       return
     }
-    onChange([...images, { url, alt: '' }])
+    onChange([...images, { url, alt: '', inGallery: true }])
     setUrlInput('')
     setMessage('')
   }
@@ -220,7 +222,8 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
         <>
           <p className="text-xs text-slate-400">
             Glisse les images pour changer l&apos;ordre. La <b className="text-slate-200">première</b> est l&apos;image principale
-            (carte du projet, accueil, Google).
+            (carte du projet, accueil, Google). Décoche « Galerie » pour qu&apos;une image ne serve que de vignette et
+            n&apos;apparaisse pas dans la galerie de la page du projet.
           </p>
           <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {images.map((img, index) => (
@@ -249,8 +252,20 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
                   }}
                   onDragEnd={() => setDragIndex(null)}
                 >
-                  <Image src={previewUrl(img.url)} alt={img.alt || `Image ${index + 1}`} fill sizes="200px" className="object-cover pointer-events-none" />
+                  <Image
+                    src={previewUrl(img.url)}
+                    alt={img.alt || `Image ${index + 1}`}
+                    fill
+                    sizes="200px"
+                    className={`object-cover pointer-events-none ${img.inGallery ? '' : 'opacity-50 grayscale'}`}
+                  />
                 </div>
+
+                {!img.inGallery && (
+                  <span className="absolute top-1.5 right-1.5 bg-slate-900/90 text-slate-200 text-[10px] font-bold uppercase px-2 py-0.5">
+                    Hors galerie
+                  </span>
+                )}
 
                 {index === 0 && (
                   <span className="absolute top-1.5 left-1.5 bg-yellow-400 text-slate-900 text-[10px] font-bold uppercase px-2 py-0.5">
@@ -292,6 +307,16 @@ export default function ImageUploader({ images, onChange, onBusyChange }: Props)
                     placeholder="Texte alternatif (ce que montre l’image)"
                     className="w-full bg-white/10 border border-white/10 px-2 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
+                </label>
+
+                <label className="flex items-center gap-2 p-1.5 bg-slate-900/90 border-t border-white/10 text-xs text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={img.inGallery}
+                    onChange={() => toggleGallery(index)}
+                    className="accent-yellow-400"
+                  />
+                  Afficher dans la galerie
                 </label>
               </li>
             ))}

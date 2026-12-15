@@ -1,14 +1,12 @@
 import 'server-only'
 import { htmlToText } from '@/lib/html'
 
-export type ContentItem = { label: string; html: string }
-export type ContentBlock = { kind: 'html'; html: string } | { kind: 'list'; html: string } | { kind: 'item'; item: ContentItem }
+export type ContentBlock = { kind: 'html' | 'list'; html: string }
 export type ContentSection = { title: string; blocks: ContentBlock[] }
 export type KeyFigure = { value: string; label: string }
 export type ProjectContent = { intro: string[]; sections: ContentSection[]; figures: KeyFigure[] }
 
 const BLOCK_TAG = /<(\/?)(p|ul|ol|h3|h4)\b[^>]*>/gi
-const LEADING_LABEL = /^\s*<(strong|b)>([\s\S]*?)<\/\1>\s*/i
 const FIGURE = /^(\d[\d\s.,  ]*\+?)\s+(\S[^:]{1,28})$/
 
 function splitBlocks(html: string) {
@@ -51,20 +49,6 @@ function headingOf(block: { tag: string; inner: string }) {
   return match ? stripColon(htmlToText(match[2])) || null : null
 }
 
-function itemOf(block: { tag: string; inner: string }): ContentItem | null {
-  if (block.tag !== 'p') return null
-  const match = block.inner.match(LEADING_LABEL)
-  if (!match) return null
-  const raw = htmlToText(match[2])
-  const rest = block.inner.slice(match[0].length)
-  const labelHasColon = /[:：]\s*$/.test(raw)
-  const restStartsWithColon = /^\s*[:：]/.test(rest)
-  if (!labelHasColon && !restStartsWithColon) return null
-  const body = rest.replace(/^\s*[:：]\s*/, '').trim()
-  if (!body) return null
-  return { label: stripColon(raw), html: `<p>${body}</p>` }
-}
-
 function figuresOf(html: string) {
   const figures: KeyFigure[] = []
   const seen = new Set<string>()
@@ -98,16 +82,6 @@ export function parseProjectContent(html: string): ProjectContent {
     const current = sections.at(-1)
     if (!current) {
       intro.push(block.outer)
-      continue
-    }
-    const item = itemOf(block)
-    if (item) {
-      current.blocks.push({ kind: 'item', item })
-      continue
-    }
-    const previous = current.blocks.at(-1)
-    if ((block.tag === 'ul' || block.tag === 'ol') && previous?.kind === 'item') {
-      previous.item.html += block.outer
       continue
     }
     current.blocks.push({ kind: block.tag === 'ul' || block.tag === 'ol' ? 'list' : 'html', html: block.outer })
