@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Mathys Girault — Développeur web &amp; géomatique, Montpellier">
+  <defs>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" fill="none" stroke="#212120" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Fond crème + graticule discret -->
+  <rect width="1200" height="320" fill="#F2F2E6"/>
+  <rect width="1200" height="320" fill="url(#grid)"/>
+
+  <!-- Courbes de niveau stylisées (clin d'œil géomatique) -->
+  <g fill="none" stroke="#212120" stroke-opacity="0.12" stroke-width="1.2">
+    <path d="M820 320c20-60 90-90 150-80s110-30 140-90 60-80 90-80"/>
+    <path d="M870 320c20-40 80-60 130-52s95-25 120-75 45-60 80-60"/>
+    <path d="M930 320c15-25 60-38 100-32s75-18 95-55 30-40 75-40"/>
+    <path d="M990 320c12-14 40-22 70-18s55-12 70-36 25-28 70-28"/>
+  </g>
+
+  <!-- Bandeau supérieur, comme le header du site -->
+  <rect width="1200" height="44" fill="#212120"/>
+  <text x="48" y="28" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" letter-spacing="2" fill="#F2F2E6">MATHYSGIRAULT.FR</text>
+  <text x="1152" y="28" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" letter-spacing="2" fill="#F2F2E6">43.6108° N · 3.8767° E</text>
+
+  <!-- Nom -->
+  <text x="48" y="150" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="72" font-weight="500" fill="#212120">Mathys</text>
+  <text x="48" y="224" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="72" font-weight="500" fill="#212120">Girault</text>
+
+  <!-- Accent rouge + sous-titre -->
+  <rect x="48" y="252" width="56" height="4" fill="#8B0909"/>
+  <text x="120" y="259" font-family="'Helvetica Neue', Inter, Arial, sans-serif" font-size="20" fill="#212120">Développeur web &amp; géomatique · Montpellier</text>
+
+  <!-- Marqueur de carte -->
+  <g transform="translate(1040 150)">
+    <circle r="34" fill="#8B0909" fill-opacity="0.12"/>
+    <circle r="18" fill="#8B0909" fill-opacity="0.22"/>
+    <circle r="7" fill="#8B0909"/>
+  </g>
+</svg>
