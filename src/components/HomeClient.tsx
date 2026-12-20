@@ -1,12 +1,12 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { LazyMotion, MotionConfig, domAnimation, m } from 'framer-motion'
 
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import ParisClock from '@/components/ParisClock'
-import LogoSpinner from '@/components/LogoSpinner'
+import LogoSpinner, { UNLOCK_EVENT } from '@/components/LogoSpinner'
 import MiniContactForm from '@/components/MiniContactForm'
 import ProjectsSection from '@/components/ProjectsSection'
 import PageTransition from '@/components/PageTransition'
@@ -26,7 +26,30 @@ export default function HomeClient({
 }) {
   const { dict } = useI18n()
   const [isUnlocked, setIsUnlocked] = useState(false)
-  const handleUnlock = useCallback(() => setIsUnlocked(true), [])
+  const contentRef = useRef<HTMLDivElement>(null)
+  const scrollAfterUnlock = useRef(false)
+
+  const scrollToContent = useCallback(() => {
+    contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
+
+  const handleUnlock = useCallback(() => {
+    setIsUnlocked(true)
+    if (scrollAfterUnlock.current) {
+      scrollAfterUnlock.current = false
+      requestAnimationFrame(scrollToContent)
+    }
+  }, [scrollToContent])
+
+  const handleScrollButton = () => {
+    // Le verrou du logo annule l'événement s'il est encore actif : il tourne, se débloque, puis on descend.
+    scrollAfterUnlock.current = true
+    const gateHandled = !window.dispatchEvent(new Event(UNLOCK_EVENT, { cancelable: true }))
+    if (!gateHandled) {
+      scrollAfterUnlock.current = false
+      scrollToContent()
+    }
+  }
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -44,17 +67,20 @@ export default function HomeClient({
               <div className="z-10">
                 <LogoSpinner onUnlock={handleUnlock} />
               </div>
-              <div
-                aria-hidden="true"
-                className="absolute bottom-10 left-1/2 -translate-x-1/2 text-center"
+              <button
+                type="button"
+                onClick={handleScrollButton}
+                aria-label={dict.home.scrollDown}
+                title={dict.home.scrollDown}
+                className="group absolute bottom-6 left-1/2 -translate-x-1/2 p-4 cursor-pointer"
               >
-                <div className="md:w-8 md:h-8 w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center">
-                  <div className="md:w-3 md:h-3 w-2 h-2 rounded-full bg-primary animate-scroll-dot" />
-                </div>
-              </div>
+                <span className="md:w-8 md:h-8 w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-active:scale-95">
+                  <span className="md:w-3 md:h-3 w-2 h-2 rounded-full bg-primary animate-scroll-dot" />
+                </span>
+              </button>
             </section>
 
-            <div className="relative isolate bg-secondary">
+            <div ref={contentRef} className="relative isolate bg-secondary">
               <CartoLines />
               <section aria-labelledby="about-title" className="lg:min-h-screen relative overflow-hidden">
                 <div className="relative z-10 md:pt-14 pt-0">
@@ -120,7 +146,7 @@ export default function HomeClient({
 
               <ProjectsSection images={highlightImages} />
               <Skills groups={skillGroups} />
-              <section className="lg:py-20 py-15 scroll-mt-16" id="contact" aria-label={dict.contact.section}>
+              <section className="lg:py-20 min-[1440px]:pb-36 py-15 scroll-mt-16" id="contact" aria-label={dict.contact.section}>
                 <MiniContactForm />
               </section>
             </div>
