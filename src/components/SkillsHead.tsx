@@ -49,7 +49,14 @@ function makeLogoTexture(skill: string | null) {
   return texture
 }
 
-export default function SkillsHead() {
+export default function SkillsHead({
+  heightClass = 'h-[600px]',
+  distance = 4,
+}: {
+  heightClass?: string
+  // Distance de la caméra : plus petite = buste plus gros.
+  distance?: number
+}) {
   const { dict } = useI18n()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pokeRef = useRef<() => 'poke' | 'disco' | 'dancing'>(null)
@@ -66,7 +73,7 @@ export default function SkillsHead() {
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100)
-    camera.position.set(0, 0, -4)
+    camera.position.set(0, 0, -distance)
     camera.rotation.y = Math.PI
 
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
@@ -379,13 +386,13 @@ export default function SkillsHead() {
       material.dispose()
       renderer.dispose()
     }
-  }, [])
+  }, [distance])
 
   return (
-    <div className="relative w-full max-w-md">
+    <div className="relative w-full h-full">
       <canvas
         ref={canvasRef}
-        className="w-full h-[600px] animate-fade-in cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-secondary"
+        className={`w-full ${heightClass} animate-fade-in cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-secondary`}
         aria-label={dict.skills.head}
         role="button"
         tabIndex={0}

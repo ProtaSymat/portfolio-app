@@ -4,11 +4,46 @@ import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { useI18n } from '@/i18n/client'
 
-type Mode = 'default' | 'link' | 'view' | 'skill' | 'text' | 'hidden'
+type Mode = 'default' | 'link' | 'view' | 'skill' | 'text' | 'select' | 'hidden'
 
 const DOT_SIZE = 6
 const INTERACTIVE = 'a, button, [role="button"], label, summary, select'
 const TEXT = 'input, textarea, [contenteditable="true"]'
+
+// Vrai si la souris survole réellement des lettres sélectionnables (pas le vide d'un bloc de texte).
+function isOverSelectableText(x: number, y: number, el: Element) {
+  if (getComputedStyle(el).userSelect === 'none') return false
+  let node: Node | null = null
+  let offset = 0
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+    caretRangeFromPoint?: (x: number, y: number) => Range | null
+  }
+  if (doc.caretPositionFromPoint) {
+    const pos = doc.caretPositionFromPoint(x, y)
+    node = pos?.offsetNode ?? null
+    offset = pos?.offset ?? 0
+  } else if (doc.caretRangeFromPoint) {
+    const range = doc.caretRangeFromPoint(x, y)
+    node = range?.startContainer ?? null
+    offset = range?.startOffset ?? 0
+  }
+  if (!node || node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) return false
+  const length = node.textContent.length
+  const range = document.createRange()
+  const start = Math.max(0, Math.min(offset, length - 1))
+  range.setStart(node, start)
+  range.setEnd(node, Math.min(start + 1, length))
+  // Le caret tombe entre deux lettres : on teste la lettre d'après et celle d'avant.
+  const hit = (r: DOMRect) => x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2
+  if (hit(range.getBoundingClientRect())) return true
+  if (start > 0) {
+    range.setStart(node, start - 1)
+    range.setEnd(node, start)
+    return hit(range.getBoundingClientRect())
+  }
+  return false
+}
 
 export default function CustomCursor() {
   const { locale } = useI18n()
@@ -99,6 +134,7 @@ export default function CustomCursor() {
           setMode('view')
         } else if (el?.closest?.(TEXT)) setMode('text')
         else if (el?.closest?.(INTERACTIVE)) setMode('link')
+        else if (el && isOverSelectableText(e.clientX, e.clientY, el)) setMode('select')
         else setMode('default')
       }
       kick()

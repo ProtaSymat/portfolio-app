@@ -2,13 +2,13 @@ import type { Locale } from './config'
 
 const en = {
   meta: {
-    jobTitle: 'Web & GIS Developer',
-    homeTitle: 'Mathys Girault — Web & GIS Developer',
+    jobTitle: 'Developer & Geomatics',
+    homeTitle: 'Mathys Girault — Developer & Geomatics',
     homeDescription:
-      'Portfolio of Mathys Girault, full-stack web developer focused on web mapping and GIS, based in Montpellier, France. React, Next.js, TypeScript, Symfony, Laravel & WordPress projects: modern, fast and functional websites.',
+      'Portfolio of Mathys Girault, full-stack developer focused on geomatics and web mapping, based in Montpellier, France. React, Next.js, TypeScript, Symfony, Laravel & WordPress projects: modern, fast and functional websites.',
     projectsTitle: 'Projects — Web Development Portfolio',
     projectsDescription:
-      'Discover the web projects of Mathys Girault, web & GIS developer: web maps, websites, web apps, WordPress and full-stack projects built with React, Next.js, Symfony, Laravel and more.',
+      'Discover the web projects of Mathys Girault, developer & geomatics: web maps, websites, web apps, WordPress and full-stack projects built with React, Next.js, Symfony, Laravel and more.',
     projectFallback: (title: string, category: string, stack: string, year: string) =>
       `${title}: ${category.toLowerCase()} web project by Mathys Girault${stack ? ` built with ${stack}` : ''}${year ? ` (${year})` : ''}.`,
     projectNotFound: 'Project not found',
@@ -17,20 +17,21 @@ const en = {
     projectsBreadcrumb: 'Projects',
     projectsCollection: 'Web development projects by Mathys Girault: personal, professional and academic work.',
     schemaPerson: (skills: string, learning: string) =>
-      `Mathys Girault is a full-stack web developer focused on web mapping and GIS, based in Montpellier, Occitanie, France, who designs and builds websites and web applications from start to finish: user interface, animations and interactions, back end, database and deployment. ${skills ? `Skills and technologies by area: ${skills}. ` : ''}${learning ? `Currently learning: ${learning}. ` : ''}Works in French and English. The portfolio gathers personal, professional and academic work, from showcase websites and WordPress sites to full-stack web applications, with a focus on modern, fast, functional and streamlined design.`,
+      `Mathys Girault is a full-stack developer focused on geomatics and web mapping, based in Montpellier, Occitanie, France, who designs and builds websites and web applications from start to finish: user interface, animations and interactions, back end, database and deployment. ${skills ? `Skills and technologies by area: ${skills}. ` : ''}${learning ? `Currently learning: ${learning}. ` : ''}Works in French and English. The portfolio gathers personal, professional and academic work, from showcase websites and WordPress sites to full-stack web applications, with a focus on modern, fast, functional and streamlined design.`,
     schemaHome: (featured: string, skills: string) =>
-      `Home page of the portfolio of Mathys Girault, full-stack web and GIS developer. It opens with an animated logo, followed by a short introduction: based in Montpellier, passionate about web development, the internet and IT in general, and focused on modern, functional and streamlined design to bring unique projects to life. ${featured ? `It then presents a selection of featured projects (${featured}), ` : 'It then presents a selection of featured projects, '}the skills and technologies grouped by area${skills ? ` (${skills})` : ''} next to an interactive 3D head, and ends with a contact form to send a message directly.`,
+      `Home page of the portfolio of Mathys Girault, full-stack developer & geomatics. It opens with an animated logo, followed by a short introduction: based in Montpellier, passionate about web development, the internet and IT in general, and focused on modern, functional and streamlined design to bring unique projects to life. ${featured ? `It then presents a selection of featured projects (${featured}), ` : 'It then presents a selection of featured projects, '}the skills and technologies grouped by area${skills ? ` (${skills})` : ''} next to an interactive 3D head, and ends with a contact form to send a message directly.`,
     schemaProjects: (count: number, categories: string, from: number | null, to: number | null, techs: string) =>
-      `Complete list of the ${count} web development project${count > 1 ? 's' : ''} published by Mathys Girault, full-stack web and GIS developer${categories ? `: ${categories}` : ''}.${from && to ? (from === to ? ` Projects from ${from}.` : ` Projects from ${from} to ${to}.`) : ''}${techs ? ` Most used technologies: ${techs}.` : ''} The list can be filtered by category and by year. Each card shows the project's cover image, title, category and year, and links to a detailed page with its description, technologies, screenshots and, when available, the source code and the live website.`,
+      `Complete list of the ${count} web development project${count > 1 ? 's' : ''} published by Mathys Girault, full-stack developer & geomatics${categories ? `: ${categories}` : ''}.${from && to ? (from === to ? ` Projects from ${from}.` : ` Projects from ${from} to ${to}.`) : ''}${techs ? ` Most used technologies: ${techs}.` : ''} The list can be filtered by category and by year. Each card shows the project's cover image, title, category and year, and links to a detailed page with its description, technologies, screenshots and, when available, the source code and the live website.`,
     schemaCategoryCount: (count: number, category: string) => `${count} ${category.toLowerCase()}`,
   },
   nav: { main: 'Main', home: 'home', work: 'work', contact: 'contact', homeAria: 'Mathys Girault — home', switchTo: 'Version française' },
-  footer: { label: 'Footer', rights: 'Web developer in Montpellier. All rights reserved.' },
+  footer: { label: 'Footer', rights: 'Developer & Geomatics · Montpellier. All rights reserved.' },
   home: {
     intro: 'Introduction',
     logoAlt: 'Mathys Girault logo',
+    scrollDown: 'Scroll down',
     hello: 'I’m Mathys,',
-    role: 'Web & GIS Developer',
+    role: 'Developer & Geomatics',
     based: 'Based in Montpellier, France',
     pitch:
       'Passionate about web development, internet, and IT in general. Modern, functional, and streamlined design to bring your unique projects to life.',
@@ -44,6 +45,9 @@ const en = {
   },
   skills: {
     title: 'Skills and technologies',
+    heading: 'My skills',
+    tabs: 'Skill categories',
+    hintTouch: 'Tap a skill to see where I used it.',
     learning: 'currently learning',
     head: '3D head model reacting to the skills (click it!)',
   },
@@ -59,6 +63,12 @@ const en = {
     sending: 'SENDING…',
     sent: 'SENT ✓',
     sentText: 'I’ll get back to you very soon!',
+    available: 'AVAILABLE',
+    availableText: ['Full-time · contract · freelance', 'starting now'],
+    copy: 'COPY',
+    copied: 'COPIED',
+    copyLabel: 'Copy email address',
+    cv: 'MY CV',
     errors: {
       nameShort: 'At least 2 characters',
       nameLong: '50 characters max',
@@ -126,13 +136,13 @@ export type Dictionary = typeof en
 
 const fr: Dictionary = {
   meta: {
-    jobTitle: 'Développeur web & SIG',
-    homeTitle: 'Mathys Girault — Développeur web & SIG',
+    jobTitle: 'Développeur & Géomatique',
+    homeTitle: 'Mathys Girault — Développeur & Géomatique',
     homeDescription:
-      'Portfolio de Mathys Girault, développeur web full-stack orienté cartographie web et SIG, basé à Montpellier. Projets React, Next.js, TypeScript, Symfony, Laravel et WordPress : des sites modernes, rapides et fonctionnels.',
+      'Portfolio de Mathys Girault, développeur full-stack orienté géomatique et cartographie web, basé à Montpellier. Projets React, Next.js, TypeScript, Symfony, Laravel et WordPress : des sites modernes, rapides et fonctionnels.',
     projectsTitle: 'Projets — Portfolio de développeur web',
     projectsDescription:
-      'Découvrez les projets web de Mathys Girault, développeur web & SIG : cartographie web, sites vitrines, applications web, WordPress et projets full-stack en React, Next.js, Symfony, Laravel…',
+      'Découvrez les projets web de Mathys Girault, développeur & géomatique : cartographie web, sites vitrines, applications web, WordPress et projets full-stack en React, Next.js, Symfony, Laravel…',
     projectFallback: (title, category, stack, year) =>
       `${title} : projet web ${category.toLowerCase()} de Mathys Girault${stack ? ` réalisé avec ${stack}` : ''}${year ? ` (${year})` : ''}.`,
     projectNotFound: 'Projet introuvable',
@@ -141,20 +151,21 @@ const fr: Dictionary = {
     projectsBreadcrumb: 'Projets',
     projectsCollection: 'Projets de développement web de Mathys Girault : personnels, professionnels et académiques.',
     schemaPerson: (skills, learning) =>
-      `Mathys Girault est développeur web full-stack orienté cartographie web et SIG, basé à Montpellier (Occitanie, France). Conçoit et développe des sites et des applications web de bout en bout : interface, animations et interactions, back-end, base de données et mise en ligne. ${skills ? `Compétences et technologies par domaine : ${skills}. ` : ''}${learning ? `En cours d’apprentissage : ${learning}. ` : ''}Travaille en français et en anglais. Le portfolio rassemble des projets personnels, professionnels et académiques, des sites vitrines et sites WordPress aux applications web full-stack, avec une attention particulière portée à un design moderne, rapide, fonctionnel et épuré.`,
+      `Mathys Girault est développeur full-stack orienté géomatique et cartographie web, basé à Montpellier (Occitanie, France). Conçoit et développe des sites et des applications web de bout en bout : interface, animations et interactions, back-end, base de données et mise en ligne. ${skills ? `Compétences et technologies par domaine : ${skills}. ` : ''}${learning ? `En cours d’apprentissage : ${learning}. ` : ''}Travaille en français et en anglais. Le portfolio rassemble des projets personnels, professionnels et académiques, des sites vitrines et sites WordPress aux applications web full-stack, avec une attention particulière portée à un design moderne, rapide, fonctionnel et épuré.`,
     schemaHome: (featured, skills) =>
-      `Page d’accueil du portfolio de Mathys Girault, développeur web full-stack et SIG. Elle s’ouvre sur un logo animé, suivi d’une courte présentation : basé à Montpellier, passionné par le développement web, Internet et l’informatique en général, avec un design moderne, fonctionnel et épuré pour donner vie à des projets uniques. ${featured ? `Elle présente ensuite une sélection de projets mis en avant (${featured}), ` : 'Elle présente ensuite une sélection de projets mis en avant, '}les compétences et technologies regroupées par domaine${skills ? ` (${skills})` : ''} à côté d’une tête 3D interactive, et se termine par un formulaire de contact pour envoyer un message directement.`,
+      `Page d’accueil du portfolio de Mathys Girault, développeur full-stack & géomatique. Elle s’ouvre sur un logo animé, suivi d’une courte présentation : basé à Montpellier, passionné par le développement web, Internet et l’informatique en général, avec un design moderne, fonctionnel et épuré pour donner vie à des projets uniques. ${featured ? `Elle présente ensuite une sélection de projets mis en avant (${featured}), ` : 'Elle présente ensuite une sélection de projets mis en avant, '}les compétences et technologies regroupées par domaine${skills ? ` (${skills})` : ''} à côté d’une tête 3D interactive, et se termine par un formulaire de contact pour envoyer un message directement.`,
     schemaProjects: (count, categories, from, to, techs) =>
-      `Liste complète des ${count} projet${count > 1 ? 's' : ''} de développement web publiés par Mathys Girault, développeur web full-stack et SIG${categories ? ` : ${categories}` : ''}.${from && to ? (from === to ? ` Projets réalisés en ${from}.` : ` Projets réalisés de ${from} à ${to}.`) : ''}${techs ? ` Technologies les plus utilisées : ${techs}.` : ''} La liste peut être filtrée par catégorie et par année. Chaque carte affiche l’image de couverture, le titre, la catégorie et l’année du projet, et mène à une page détaillée avec sa description, ses technologies, ses captures d’écran et, quand ils sont disponibles, le code source et le site en ligne.`,
+      `Liste complète des ${count} projet${count > 1 ? 's' : ''} de développement web publiés par Mathys Girault, développeur full-stack & géomatique${categories ? ` : ${categories}` : ''}.${from && to ? (from === to ? ` Projets réalisés en ${from}.` : ` Projets réalisés de ${from} à ${to}.`) : ''}${techs ? ` Technologies les plus utilisées : ${techs}.` : ''} La liste peut être filtrée par catégorie et par année. Chaque carte affiche l’image de couverture, le titre, la catégorie et l’année du projet, et mène à une page détaillée avec sa description, ses technologies, ses captures d’écran et, quand ils sont disponibles, le code source et le site en ligne.`,
     schemaCategoryCount: (count, category) => `${count} ${category.toLowerCase()}${count > 1 ? 's' : ''}`,
   },
   nav: { main: 'Principal', home: 'accueil', work: 'projets', contact: 'contact', homeAria: 'Mathys Girault — accueil', switchTo: 'English version' },
-  footer: { label: 'Pied de page', rights: 'Développeur web à Montpellier. Tous droits réservés.' },
+  footer: { label: 'Pied de page', rights: 'Développeur & Géomatique · Montpellier. Tous droits réservés.' },
   home: {
     intro: 'Introduction',
     logoAlt: 'Logo de Mathys Girault',
+    scrollDown: 'Descendre',
     hello: 'Moi c’est Mathys,',
-    role: 'Développeur web & SIG',
+    role: 'Développeur & Géomatique',
     based: 'Basé à Montpellier, France',
     pitch:
       'Passionné par le développement web, Internet et l’informatique en général. Un design moderne, fonctionnel et épuré pour donner vie à vos projets uniques.',
@@ -168,6 +179,9 @@ const fr: Dictionary = {
   },
   skills: {
     title: 'Compétences et technologies',
+    heading: 'Mes compétences',
+    tabs: 'Catégories de compétences',
+    hintTouch: 'Touche une compétence pour voir où je l’ai utilisée.',
     learning: 'en cours d’apprentissage',
     head: 'Tête 3D qui réagit aux compétences (clique dessus !)',
   },
@@ -183,6 +197,12 @@ const fr: Dictionary = {
     sending: 'ENVOI…',
     sent: 'ENVOYÉ ✓',
     sentText: 'Je vous réponds très vite !',
+    available: 'DISPO',
+    availableText: ['CDI · CDD · missions', 'dès maintenant'],
+    copy: 'COPIER',
+    copied: 'COPIÉ',
+    copyLabel: 'Copier l’adresse email',
+    cv: 'MON CV',
     errors: {
       nameShort: 'Au moins 2 caractères',
       nameLong: '50 caractères maximum',

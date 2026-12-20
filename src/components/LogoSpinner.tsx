@@ -16,6 +16,8 @@ const KEY_STEPS: Record<string, number> = {
   Home: -MAX_PROGRESS,
 }
 
+export const UNLOCK_EVENT = 'logo-gate:unlock'
+
 const noopSubscribe = () => () => {}
 
 function shouldSkipGate() {
@@ -33,6 +35,9 @@ export default function LogoSpinner({ onUnlock }: { onUnlock?: () => void }) {
   const [gateDone, setGateDone] = useState(false)
   const unlocked = skipGate || gateDone
   const logoRef = useRef<HTMLDivElement>(null)
+
+  // Une fois le verrou sauté (scroll restauré, ancre…), il reste ouvert même si shouldSkipGate change ensuite.
+  if (skipGate && !gateDone) setGateDone(true)
 
   useEffect(() => {
     if (unlocked) onUnlock?.()
@@ -72,6 +77,16 @@ export default function LogoSpinner({ onUnlock }: { onUnlock?: () => void }) {
       apply((touchY - y) * TOUCH_MULTIPLIER)
       touchY = y
     }
+    let autoFrame = 0
+    const onUnlockRequest = (e: Event) => {
+      e.preventDefault()
+      if (autoFrame) return
+      const step = () => {
+        apply(90)
+        autoFrame = done ? 0 : requestAnimationFrame(step)
+      }
+      autoFrame = requestAnimationFrame(step)
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
       if (target?.closest('input, textarea, select, button, [contenteditable="true"]')) return
@@ -86,8 +101,11 @@ export default function LogoSpinner({ onUnlock }: { onUnlock?: () => void }) {
     window.addEventListener('touchstart', onTouchStart, { passive: true })
     window.addEventListener('touchmove', onTouchMove, { passive: false })
     window.addEventListener('keydown', onKeyDown)
+    window.addEventListener(UNLOCK_EVENT, onUnlockRequest)
 
     return () => {
+      window.removeEventListener(UNLOCK_EVENT, onUnlockRequest)
+      cancelAnimationFrame(autoFrame)
       root.style.overflow = ''
       window.removeEventListener('wheel', onWheel)
       window.removeEventListener('touchstart', onTouchStart)

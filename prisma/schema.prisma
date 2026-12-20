@@ -72,6 +72,9 @@ model Skill {
   name       String
   nameFr     String?
   status     SkillStatus   @default(mastered)
+  featured   Boolean       @default(false)
+  proof      String?
+  proofFr    String?
   position   Int           @default(0)
   categoryId Int
   category   SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)

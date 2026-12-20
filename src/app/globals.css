@@ -251,6 +251,315 @@
     transition: transform 0.2s ease;
   }
 
+  .cf-aside {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 18px 22px;
+    margin-top: 48px;
+  }
+
+  .cf-extra {
+    rotate: var(--rot, 0deg);
+  }
+
+  .cf-dispo {
+    --rot: -4deg;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 18px 18px;
+    background: var(--color-primary);
+    color: var(--color-secondary);
+    box-shadow: 0 10px 30px -12px rgba(33, 33, 32, 0.6);
+  }
+
+  .cf-dispo-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-akira);
+    font-size: 1.375rem;
+    line-height: 1;
+  }
+
+  .cf-dispo-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background: #c23b3b;
+    animation: cf-blink 2.4s ease-in-out infinite;
+  }
+
+  .cf-dispo-text {
+    font-family: var(--font-neue-semibold);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .cf-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0 20px;
+    font-family: var(--font-neue-semibold);
+    font-size: 1.125rem;
+    letter-spacing: 0.04em;
+    transition: box-shadow 0.3s ease, scale 0.3s ease;
+  }
+
+  .cf-tag--dark {
+    --rot: -5deg;
+    background: var(--color-primary);
+    color: var(--color-secondary);
+    box-shadow: 0 10px 30px -12px rgba(33, 33, 32, 0.6);
+  }
+
+  .cf-tag--dark:hover {
+    scale: 1.04;
+    box-shadow: 0 18px 40px -14px rgba(33, 33, 32, 0.7);
+  }
+
+  .cf-tag--line {
+    --rot: 4deg;
+    border: 1.5px solid var(--color-primary);
+    background: var(--color-secondary);
+  }
+
+  .cf-tag--line:hover,
+  .cf-mail-address:hover {
+    box-shadow: 3px 3px 0 var(--color-primary);
+  }
+
+  .cf-mail {
+    --rot: 3deg;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cf-mail-address {
+    border: 1.5px solid var(--color-primary);
+    background: var(--color-secondary);
+    padding: 14px 16px;
+    font-family: var(--font-neue-semibold);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    transition: box-shadow 0.3s ease;
+  }
+
+  .cf-mail-copy {
+    align-self: flex-end;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid var(--color-primary);
+    border-top: 0;
+    background: var(--color-secondary);
+    font-family: var(--font-neue-semibold);
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .cf-mail-copy:hover,
+  .cf-mail-copy[data-copied] {
+    background: var(--color-primary);
+    color: var(--color-secondary);
+  }
+
+  .cf-cv {
+    font-size: 1.25rem;
+    min-height: 60px;
+    padding: 0 24px;
+  }
+
+  .skills-tab {
+    color: color-mix(in srgb, var(--color-secondary) 35%, transparent);
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+
+  .skills-tab:hover,
+  .skills-tab:focus-visible {
+    color: color-mix(in srgb, var(--color-secondary) 75%, transparent);
+  }
+
+  .skills-tab.is-active {
+    color: var(--color-secondary);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+
+  .skills-stage {
+    position: relative;
+    margin-top: 40px;
+  }
+
+  /* La scène déborde du conteneur 6xl pour étaler les étiquettes sur presque toute la largeur */
+  .skills-stage--wide {
+    width: min(calc(100vw - 3rem), 1400px);
+    margin-left: 50%;
+    translate: -50% 0;
+  }
+
+  .skill-spot {
+    position: absolute;
+    translate: 0 -50%;
+    z-index: 5;
+  }
+
+  .skill-spot.is-active {
+    z-index: 20;
+  }
+
+  .skill-spot--left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .skill-label {
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid var(--color-secondary);
+    background: var(--color-primary);
+    color: var(--color-secondary);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease, border-width 0.2s ease;
+  }
+
+  .skill-label--featured {
+    padding: 6px 14px;
+    font-size: 0.8125rem;
+    border-width: 1.5px;
+  }
+
+  .skill-label--learning {
+    border-style: dashed;
+  }
+
+  .skill-spot--left .skill-label {
+    transform-origin: right center;
+  }
+
+  .skill-spot--right .skill-label {
+    transform-origin: left center;
+  }
+
+  .skill-spot.is-active .skill-label,
+  .skill-label.is-active {
+    scale: 1.3;
+    border-width: 2px;
+  }
+
+  .skill-label:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 3px;
+  }
+
+  .skill-proof {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: max-content;
+    max-width: 260px;
+    margin-top: 14px;
+    padding: 8px 10px;
+    background: var(--color-primary);
+    border-left: 2px solid var(--color-accent);
+    color: color-mix(in srgb, var(--color-secondary) 85%, transparent);
+    font-family: var(--font-neue);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    white-space: normal;
+  }
+
+  /* Le justificatif s'ouvre vers la tête, jamais vers le bord de l'écran */
+  .skill-spot--right .skill-proof {
+    left: auto;
+    right: 0;
+    border-left: 0;
+    border-right: 2px solid var(--color-accent);
+  }
+
+  .skill-proof--mobile {
+    position: static;
+    width: auto;
+    max-width: 32rem;
+    min-height: 4.5rem;
+    margin: 24px auto 0;
+    text-align: left;
+  }
+
+  .skill-caret {
+    margin-left: 1px;
+    animation: skill-caret 0.8s steps(1) infinite;
+  }
+
+  .skill-caret--done {
+    animation: skill-caret-out 0.6s 1.2s forwards;
+  }
+
+  /* Traits de rappel très fins, dessinés depuis la tête (pathLength = 1) */
+  .skill-line {
+    stroke: var(--color-secondary);
+    stroke-width: 0.5;
+    stroke-dasharray: 1 1;
+    opacity: 0.4;
+    transition: opacity 0.25s ease, stroke-width 0.25s ease;
+    animation: skill-line-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--row, 0) * 45ms);
+  }
+
+  .skill-line.is-active {
+    stroke-width: 0.9;
+    opacity: 0.95;
+  }
+
+  .skill-spot {
+    --from: 0px;
+    animation: skill-spot-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--row, 0) * 45ms + 160ms);
+  }
+
+  .skill-spot--left {
+    --from: 34px;
+  }
+
+  .skill-spot--right {
+    --from: -34px;
+  }
+
+  .skills-stage[data-leaving] .skill-spot {
+    pointer-events: none;
+    animation: skill-spot-out 0.28s ease-in both;
+    animation-delay: calc(var(--row, 0) * 22ms);
+  }
+
+  .skills-stage[data-leaving] .skill-line {
+    animation: skill-line-out 0.3s ease-in both;
+    animation-delay: calc(var(--row, 0) * 22ms + 60ms);
+  }
+
+  .skill-chips > li {
+    animation: skill-chip-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--row, 0) * 25ms);
+  }
+
+  .skill-chips[data-leaving] > li {
+    animation: skill-chip-out 0.25s ease-in both;
+    animation-delay: calc(var(--row, 0) * 10ms);
+  }
+
   .project-description p + p {
     margin-top: 1em;
   }
@@ -286,7 +595,7 @@
     --smooth: cubic-bezier(0.22, 1, 0.36, 1);
     width: 900px;
     max-width: 900px;
-    height: 470px;
+    min-height: 470px;
     padding: 0;
   }
 
@@ -494,16 +803,138 @@
     opacity: 0;
     transform: scale(1.15);
   }
+
+  .cf-aside {
+    margin-top: 0;
+    padding-top: 520px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .cf-aside {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  .cf-extra {
+    position: absolute;
+    z-index: 12;
+    pointer-events: auto;
+    translate: calc(var(--mx) * var(--depth, 0px)) calc(var(--my) * var(--depth, 0px));
+    transition: opacity 0.7s var(--smooth), transform 1s var(--spring), translate 0.9s var(--smooth), scale 0.3s ease, box-shadow 0.3s ease;
+    transition-delay: calc(var(--i, 0) * 90ms + 150ms), calc(var(--i, 0) * 90ms + 150ms), 0s, 0s, 0s;
+  }
+
+  .cf:not([data-revealed]) .cf-extra {
+    opacity: 0;
+    transform: translateY(-70px) rotate(-8deg) scale(0.92);
+  }
+
+  .cf-dispo {
+    --rot: -7deg;
+    --depth: 18px;
+    left: -198px;
+    top: 76px;
+    width: auto;
+  }
+
+  .cf-cv {
+    --rot: 10deg;
+    --depth: 12px;
+    left: -184px;
+    top: 310px;
+  }
+
+  .cf-mail {
+    --rot: 8deg;
+    --depth: 14px;
+    left: 918px;
+    top: 66px;
+    width: 230px;
+  }
+
+  .cf-linkedin {
+    --rot: -12deg;
+    --depth: 22px;
+    left: 952px;
+    top: 232px;
+  }
+
+  .cf-github {
+    --rot: 6deg;
+    --depth: 10px;
+    left: 966px;
+    top: 476px;
+  }
+}
+
+@keyframes skill-line-in {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes skill-line-out {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 1; }
+}
+
+@keyframes skill-spot-in {
+  from { opacity: 0; transform: translateX(var(--from)) scale(0.85); }
+}
+
+@keyframes skill-spot-out {
+  to { opacity: 0; transform: translateX(var(--from)) scale(0.85); }
+}
+
+@keyframes skill-chip-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes skill-chip-out {
+  to { opacity: 0; transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-line,
+  .skill-spot,
+  .skill-chips > li {
+    animation: none !important;
+  }
+}
+
+@keyframes skill-caret {
+  50% { opacity: 0; }
+}
+
+@keyframes skill-caret-out {
+  to { opacity: 0; }
+}
+
+@keyframes cf-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-dispo-dot {
+    animation: none;
+  }
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
   .cf .cf-piece,
+  .cf .cf-extra,
   .cf .cf-title {
     opacity: 1 !important;
     transform: none !important;
   }
 
   .cf .cf-tilt,
+  .cf .cf-extra,
   .cf .cf-send-btn,
   .cf .cf-logo .cf-tilt {
     translate: none;
@@ -626,6 +1057,15 @@ html[data-navigated] .intro-reveal {
     height: 6px;
     background: #fff;
     mix-blend-mode: difference;
+    transition: opacity 0.2s ease, width 0.15s ease, height 0.15s ease, margin 0.15s ease !important;
+  }
+
+  /* Sur du texte sélectionnable, le point devient un trait (centré sur la même position) */
+  html[data-cursor-mode='select'] .cc-dot {
+    width: 2px;
+    height: 20px;
+    margin-left: 2px;
+    margin-top: -7px;
   }
 
   .cc-frame {

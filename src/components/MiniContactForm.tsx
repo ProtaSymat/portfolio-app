@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useI18n } from '@/i18n/client'
+import { siteConfig } from '@/lib/site'
 
 type Field = 'name' | 'email' | 'message'
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -226,6 +227,80 @@ export default function ContactForm() {
           </button>
         </div>
       </form>
+
+      <ContactExtras />
+    </div>
+  )
+}
+
+const ARROW_PATH = 'M2 10.2h13.1L9.6 4.7l2.5-2.5L22 12l-9.9 9.8-2.5-2.5 5.5-5.5H2z'
+
+function Arrow({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="currentColor">
+      <path d={ARROW_PATH} />
+    </svg>
+  )
+}
+
+function ContactExtras() {
+  const { dict } = useI18n()
+  const t = dict.contact
+  const [copied, setCopied] = useState(false)
+  const timeoutRef = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(timeoutRef.current), [])
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(siteConfig.email)
+      setCopied(true)
+      window.clearTimeout(timeoutRef.current)
+      timeoutRef.current = window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      window.location.href = `mailto:${siteConfig.email}`
+    }
+  }
+
+  return (
+    <div className="cf-aside">
+      <div className="cf-extra cf-dispo" style={{ '--i': 7 } as React.CSSProperties}>
+        <span className="cf-dispo-title">
+          <span aria-hidden="true" className="cf-dispo-dot" />
+          {t.available}
+        </span>
+        <span className="cf-dispo-text">
+          {t.availableText[0]}
+          <br />
+          {t.availableText[1]}
+        </span>
+      </div>
+
+      {siteConfig.cvPath && (
+        <a href={siteConfig.cvPath} download className="cf-extra cf-tag cf-tag--line cf-cv" style={{ '--i': 8 } as React.CSSProperties}>
+          {t.cv}
+          <Arrow className="w-6 h-6 rotate-90" />
+        </a>
+      )}
+
+      <div className="cf-extra cf-mail" style={{ '--i': 9 } as React.CSSProperties}>
+        <a href={`mailto:${siteConfig.email}`} className="cf-mail-address">
+          {siteConfig.email}
+        </a>
+        <button type="button" onClick={copyEmail} aria-label={t.copyLabel} className="cf-mail-copy" data-copied={copied || undefined}>
+          <span aria-live="polite">{copied ? t.copied : t.copy}</span>
+        </button>
+      </div>
+
+      <a href={siteConfig.linkedin} target="_blank" rel="noopener noreferrer" className="cf-extra cf-tag cf-tag--dark cf-linkedin" style={{ '--i': 10 } as React.CSSProperties}>
+        LINKEDIN
+        <Arrow className="w-[22px] h-[22px] -rotate-45" />
+      </a>
+
+      <a href={siteConfig.github} target="_blank" rel="noopener noreferrer" className="cf-extra cf-tag cf-tag--line cf-github" style={{ '--i': 11 } as React.CSSProperties}>
+        GITHUB
+        <Arrow className="w-[22px] h-[22px] -rotate-45" />
+      </a>
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test.describe('public site', () => {
   test('home in French by default, unlocked with the keyboard', async ({ page }) => {
     await page.goto('/')
-    await expect(page).toHaveTitle(/Développeur Web Junior/)
+    await expect(page).toHaveTitle(/Développeur & Géomatique/)
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Mathys')
 
@@ -17,7 +17,7 @@ test.describe('public site', () => {
   test('English version and language switch', async ({ page }) => {
     await page.goto('/en')
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page).toHaveTitle(/Junior Web Developer/)
+    await expect(page).toHaveTitle(/Developer & Geomatics/)
 
     await page.goto('/en/projects')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('PROJECTS')

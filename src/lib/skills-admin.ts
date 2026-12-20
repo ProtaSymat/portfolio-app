@@ -4,12 +4,21 @@ import type { SkillStatus } from '@/generated/prisma/client'
 
 export const SKILL_STATUSES = ['mastered', 'learning', 'hidden'] as const satisfies readonly SkillStatus[]
 
-export type AdminSkill = { id?: number; name: string; nameFr: string; status: SkillStatus }
+export type AdminSkill = {
+  id?: number
+  name: string
+  nameFr: string
+  status: SkillStatus
+  featured: boolean
+  proof: string
+  proofFr: string
+}
 export type AdminSkillCategory = { id?: number; name: string; nameFr: string; skills: AdminSkill[] }
 
 const MAX_CATEGORIES = 20
 const MAX_SKILLS = 300
 const MAX_NAME = 40
+export const MAX_PROOF = 160
 
 export async function getAdminSkillCategories(): Promise<AdminSkillCategory[]> {
   const categories = await prisma.skillCategory.findMany({
@@ -20,7 +29,15 @@ export async function getAdminSkillCategories(): Promise<AdminSkillCategory[]> {
     id: c.id,
     name: c.name,
     nameFr: c.nameFr ?? '',
-    skills: c.skills.map((s) => ({ id: s.id, name: s.name, nameFr: s.nameFr ?? '', status: s.status })),
+    skills: c.skills.map((s) => ({
+      id: s.id,
+      name: s.name,
+      nameFr: s.nameFr ?? '',
+      status: s.status,
+      featured: s.featured,
+      proof: s.proof ?? '',
+      proofFr: s.proofFr ?? '',
+    })),
   }))
 }
 
@@ -58,7 +75,12 @@ export function parseSkillCategories(body: unknown): Parsed {
       if (skillNameFr.length > MAX_NAME) return { ok: false, error: `Nom FR de « ${skillName} » trop long` }
       const status = s?.status as SkillStatus
       if (!SKILL_STATUSES.includes(status)) return { ok: false, error: `Statut invalide pour « ${skillName} »` }
-      skills.push({ id: optionalId(s?.id), name: skillName, nameFr: skillNameFr, status })
+      const proof = text(s?.proof)
+      const proofFr = text(s?.proofFr)
+      if (proof.length > MAX_PROOF || proofFr.length > MAX_PROOF) {
+        return { ok: false, error: `Justificatif de « ${skillName} » trop long (${MAX_PROOF} caractères max)` }
+      }
+      skills.push({ id: optionalId(s?.id), name: skillName, nameFr: skillNameFr, status, featured: s?.featured === true, proof, proofFr })
     }
     total += skills.length
     data.push({ id: optionalId(c?.id), name, nameFr, skills })
@@ -74,11 +96,13 @@ export async function saveSkillCategories(categories: AdminSkillCategory[]) {
     async (tx) => {
       const [existingCategories, existingSkills] = await Promise.all([
         tx.skillCategory.findMany({ select: { id: true, name: true, nameFr: true, position: true } }),
-        tx.skill.findMany({ select: { id: true, name: true, nameFr: true, status: true, position: true, categoryId: true } }),
+        tx.skill.findMany({
+          select: { id: true, name: true, nameFr: true, status: true, featured: true, proof: true, proofFr: true, position: true, categoryId: true },
+        }),
       ])
       const before = new Map<string, string>([
         ...existingCategories.map((c) => [`c${c.id}`, JSON.stringify([c.name, c.nameFr, c.position])] as [string, string]),
-        ...existingSkills.map((s) => [`s${s.id}`, JSON.stringify([s.name, s.nameFr, s.status, s.position, s.categoryId])] as [string, string]),
+        ...existingSkills.map((s) => [`s${s.id}`, JSON.stringify([s.name, s.nameFr, s.status, s.featured, s.proof, s.proofFr, s.position, s.categoryId])] as [string, string]),
       ])
       const categoryIds = new Set(existingCategories.map((c) => c.id))
       const skillIds = new Set(existingSkills.map((s) => s.id))
@@ -106,13 +130,25 @@ export async function saveSkillCategories(categories: AdminSkillCategory[]) {
             name: skill.name,
             nameFr: skill.nameFr || null,
             status: skill.status,
+            featured: skill.featured,
+            proof: skill.proof || null,
+            proofFr: skill.proofFr || null,
             position: skillPosition,
             categoryId,
           }
           if (!skill.id) await tx.skill.create({ data: skillFields, select: { id: true } })
           else if (
             before.get(`s${skill.id}`) !==
-            JSON.stringify([skillFields.name, skillFields.nameFr, skillFields.status, skillPosition, categoryId])
+            JSON.stringify([
+              skillFields.name,
+              skillFields.nameFr,
+              skillFields.status,
+              skillFields.featured,
+              skillFields.proof,
+              skillFields.proofFr,
+              skillPosition,
+              categoryId,
+            ])
           ) {
             await tx.skill.update({ where: { id: skill.id }, data: skillFields, select: { id: true } })
           }
