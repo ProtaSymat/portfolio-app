@@ -196,7 +196,11 @@ export const fallbackSkillGroups: { name: string; nameFr: string; skills: Fallba
         proof: 'Converting between Lambert-93 and WGS84 to combine IGN data with web maps.',
         proofFr: 'Conversion Lambert-93 ↔ WGS84 pour croiser les données IGN et la carte web.',
       },
-      { name: 'QGIS', learning: true },
+      {
+        name: 'QGIS',
+        proof: 'Projects in progress, coming soon to the portfolio.',
+        proofFr: 'Projets en cours, bientôt sur le portfolio.',
+      },
       { name: 'PostGIS', learning: true },
       { name: 'ArcGIS', learning: true },
     ],
